@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { Icon } from './Icon'
 import { uiText } from './locale'
 
@@ -39,6 +39,11 @@ interface DataTableProps<T> {
   /** 로딩·오류·데이터 없음 등. 지정하면 행 대신 표 본문 자리에 보여준다. */
   bodyState?: ReactNode
   density?: 'compact' | 'comfortable'
+  /**
+   * 좁은 화면(폭 720px 이하)에서 표 대신 보여줄 카드 한 장. 주면 그 폭에서 행이 카드 목록으로 바뀌고,
+   * 정렬 가능한 열이 있으면 표 머리글 대신 쓸 정렬 선택 상자가 카드 위에 나온다.
+   */
+  renderCard?: (row: T) => ReactNode
 }
 
 export function DataTable<T>({
@@ -52,7 +57,9 @@ export function DataTable<T>({
   getRowTone,
   bodyState,
   density = 'compact',
+  renderCard,
 }: DataTableProps<T>) {
+  const sortId = useId()
   function toggleSort(column: Column<T>) {
     if (!onSortChange) return
     if (sort?.key === column.key) {
@@ -62,8 +69,12 @@ export function DataTable<T>({
     }
   }
 
-  return (
-    <div className="erp-table-wrap" role="region" aria-label={caption} tabIndex={0}>
+  // 로딩·오류·데이터 없음일 때는 좁은 화면에서도 표 안의 상태 안내를 그대로 보여준다.
+  const cards = renderCard && !bodyState
+  const sortColumns = onSortChange ? columns.filter((c) => c.sortable) : []
+
+  const table = (
+    <div className={cards ? 'erp-table-wrap erp-table-wrap--has-cards' : 'erp-table-wrap'} role="region" aria-label={caption} tabIndex={0}>
       <table className={`erp-table erp-table--${density}`}>
         <caption className="erp-visually-hidden">{caption}</caption>
         <thead>
@@ -141,6 +152,47 @@ export function DataTable<T>({
         </tbody>
       </table>
     </div>
+  )
+  if (!cards) return table
+
+  return (
+    <>
+      {table}
+      <div className="erp-cards">
+        {sortColumns.length > 0 && (
+          <div className="erp-cards__sort">
+            <label htmlFor={sortId}>{uiText.sortBy}</label>
+            <select
+              id={sortId}
+              className="erp-select erp-select--sm"
+              value={sort ? `${sort.key}:${sort.direction}` : ''}
+              onChange={(e) => {
+                const [key = '', direction] = e.target.value.split(':')
+                onSortChange?.({ key, direction: direction === 'asc' ? 'asc' : 'desc' })
+              }}
+            >
+              {!sort && <option value="">-</option>}
+              {sortColumns.flatMap((column) => {
+                const name = typeof column.header === 'string' ? column.header : column.key
+                const directions: SortDirection[] = column.firstSortDirection === 'desc' ? ['desc', 'asc'] : ['asc', 'desc']
+                return directions.map((direction) => (
+                  <option key={`${column.key}:${direction}`} value={`${column.key}:${direction}`}>
+                    {uiText.sortOption(name, direction)}
+                  </option>
+                ))
+              })}
+            </select>
+          </div>
+        )}
+        <ul className="erp-cards__list" aria-label={caption}>
+          {rows.map((row) => (
+            <li key={getRowKey(row)} className="erp-card">
+              {renderCard(row)}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </>
   )
 }
 

@@ -355,8 +355,9 @@ export function App({ store }: { store: DemoStore }) {
     </>
   )
 
-  // 갤러리 첫 화면과 대시보드는 사이드바 대신 상단 메뉴와 다크/라이트 테마를 쓴다.
-  if (route.name === 'gallery' || route.name === 'dashboard') {
+  // 갤러리 첫 화면과 데모 화면은 사이드바 대신 상단 메뉴와 다크/라이트 테마를 쓴다.
+  // 템플릿 상세(코드 가져가기)와 '찾을 수 없음' 화면만 사이드바 레이아웃이다.
+  if (route.name !== 'template' && route.name !== 'not-found') {
     return (
       <TopNavLayout
         navItems={sections.flatMap((s) => s.items)}
@@ -402,15 +403,6 @@ export function App({ store }: { store: DemoStore }) {
           <Icon name="database" />
           <span>데모 데이터는 이 브라우저(localStorage)에만 저장됩니다. 실제 업무 데이터 저장소가 아닙니다.</span>
         </p>
-      }
-      topbarActions={
-        isDemo && (
-          <>
-            {dataStatus}
-            {simulationSelect}
-            {resetButton}
-          </>
-        )
       }
     >
       {body}

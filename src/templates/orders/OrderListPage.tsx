@@ -28,6 +28,19 @@ export interface OrderListPageProps {
 
 const sortableColumns: OrderSortKey[] = ['orderedAt', 'totalAmount', 'customerName']
 
+/** 첫 상품 이름과 나머지 상품 수 ('외 2건'은 흐리게) */
+function ItemsSummary({ order }: { order: Order }) {
+  const first = order.items[0]
+  if (!first) return <span className="erp-muted">-</span>
+  const more = order.items.length - 1
+  return (
+    <>
+      {first.name}
+      {more > 0 && <span className="erp-muted"> 외 {more}건</span>}
+    </>
+  )
+}
+
 export function OrderListPage({
   orders,
   onOpenOrder,
@@ -102,7 +115,7 @@ export function OrderListPage({
         const label = o.items.length > 1 ? `${first.name} 외 ${o.items.length - 1}건` : first.name
         return (
           <span className="erp-truncate" title={label}>
-            {label}
+            <ItemsSummary order={o} />
           </span>
         )
       },
@@ -197,6 +210,28 @@ export function OrderListPage({
         onSortChange={(sort) => {
           if (sortableColumns.includes(sort.key as OrderSortKey)) update({ sort: sort as SortState<OrderSortKey> })
         }}
+        renderCard={(o) => (
+          <>
+            <div className="erp-card__row">
+              <button type="button" className="erp-link erp-mono" onClick={() => onOpenOrder(o.id)}>
+                {o.id}
+              </button>
+              <span className="erp-card__end">
+                <StatusBadge {...orderStatusMeta[o.status]} />
+              </span>
+            </div>
+            <p className="erp-card__title">
+              <ItemsSummary order={o} />
+            </p>
+            <div className="erp-card__row erp-card__meta">
+              <span>
+                {o.customerName} · {o.channel}
+              </span>
+              <span className="erp-card__end erp-card__amount erp-num">{formatCurrency(o.totalAmount)}</span>
+            </div>
+            <p className="erp-card__note erp-num">{formatDateTime(o.orderedAt)}</p>
+          </>
+        )}
         bodyState={
           state === 'ready' ? undefined : (
             <StateView

@@ -4,8 +4,8 @@ import { Icon, type IconName } from './Icon'
 export interface MetricProps {
   label: string
   value: ReactNode
-  /** 경고가 필요한 수치. 아이콘과 함께 표시된다. */
-  tone?: 'default' | 'warning' | 'danger'
+  /** 경고가 필요한 수치는 warning·danger, 문제없음을 알리는 수치는 success. 아이콘과 함께 표시된다. */
+  tone?: 'default' | 'warning' | 'danger' | 'success'
   hint?: ReactNode
   /** 링크로 쓸 때 */
   href?: string
@@ -14,7 +14,7 @@ export interface MetricProps {
   pressed?: boolean
 }
 
-const toneIcon: Record<'warning' | 'danger', IconName> = { warning: 'alert', danger: 'error' }
+const toneIcon: Record<'warning' | 'danger' | 'success', IconName> = { warning: 'alert', danger: 'error', success: 'check' }
 
 /** 숫자 하나를 강조하는 작은 칸. 링크·토글 버튼·표시 전용으로 쓸 수 있다. */
 export function Metric({ label, value, tone = 'default', hint, href, onClick, pressed }: MetricProps) {

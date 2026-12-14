@@ -46,7 +46,6 @@
       "src/ui-kit/Notice.tsx",
       "src/ui-kit/PageHeader.tsx",
       "src/ui-kit/Pagination.tsx",
-      "src/ui-kit/Panel.tsx",
       "src/ui-kit/StateView.tsx",
       "src/ui-kit/StatusBadge.tsx",
       "src/ui-kit/Toolbar.tsx",

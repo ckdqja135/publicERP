@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Icon } from './Icon'
 import { uiText } from './locale'
 
@@ -8,6 +9,8 @@ interface PaginationProps {
   onPageChange: (page: number) => void
   pageSizeOptions?: number[]
   onPageSizeChange?: (pageSize: number) => void
+  /** 건수 문구 뒤에 붙일 짧은 안내 (예: 표의 막대 읽는 법) */
+  note?: ReactNode
 }
 
 export function pageCount(total: number, pageSize: number) {
@@ -27,15 +30,16 @@ function visiblePages(page: number, count: number): (number | 'gap')[] {
   return result
 }
 
-export function Pagination({ page, pageSize, total, onPageChange, pageSizeOptions, onPageSizeChange }: PaginationProps) {
+export function Pagination({ page, pageSize, total, onPageChange, pageSizeOptions, onPageSizeChange, note }: PaginationProps) {
   const count = pageCount(total, pageSize)
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1
   const to = Math.min(total, page * pageSize)
 
   return (
     <div className="erp-pagination">
-      <p className="erp-pagination__summary" aria-live="polite">
-        {uiText.pageRange(from, to, total)}
+      <p className="erp-pagination__summary">
+        <span aria-live="polite">{uiText.pageRange(from, to, total)}</span>
+        {note && <> · {note}</>}
       </p>
       <nav aria-label={uiText.pagination} className="erp-pagination__nav">
         <button

@@ -882,6 +882,13 @@ body {
   transform-origin: top left;
   pointer-events: none;
 }
+/* 미리보기는 넓은 화면 모습을 줄인 것이므로, 화면이 좁아도 카드 목록 대신 표를 그린다 */
+.gal-preview .erp-table-wrap--has-cards {
+  display: block;
+}
+.gal-preview .erp-cards {
+  display: none;
+}
 .gal-preview::after {
   content: '';
   position: absolute;
@@ -1061,6 +1068,7 @@ body {
   --gal-line: #262a33;
   --gal-line2: #1e2229;
   --gal-surface: #14171d;
+  --gal-surface2: #1a1e25;
   --gal-track: #262a33;
   --gal-bar: #c8f169;
   /* 주문 단계 비율 막대 (색약 구분 검사 통과) */
@@ -1068,6 +1076,7 @@ body {
   --gal-p2: #cc8e3a;
   --gal-p3: #5f8deb;
   --gal-p4: #3fae74;
+  --gal-done: #6b7180;
   --erp-color-bg: #0e1014;
   --erp-color-surface: #14171d;
   --erp-color-surface-muted: #171a20;
@@ -1107,12 +1116,14 @@ body {
 .gal-landing--demo[data-theme='light'] {
   --gal-line2: #eeede8;
   --gal-surface: #ffffff;
+  --gal-surface2: #f3f2ee;
   --gal-track: #ecebe5;
   --gal-bar: #5e8a12;
   --gal-p1: #7b61d9;
   --gal-p2: #c47616;
   --gal-p3: #2f6bd8;
   --gal-p4: #2e8b57;
+  --gal-done: #9a9ea8;
   --erp-color-bg: #f7f7f4;
   --erp-color-surface: #ffffff;
   --erp-color-surface-muted: #fafaf7;
@@ -1137,6 +1148,17 @@ body {
 /* 위험 버튼의 마우스 올림 색은 ui-kit에 고정값(어두운 빨강)이라 다크 바탕에서만 바꾼다. */
 .gal-landing--demo[data-theme='dark'] .erp-btn--danger:hover:not(:disabled) {
   background: #ffa79b;
+}
+/* 채운 주요 버튼과 현재 페이지는 두 테마 모두 라임 바탕에 짙은 글자 (라이트 테마의 primary는 글자·링크용 짙은 녹색) */
+.gal-landing--demo .erp-btn--primary,
+.gal-landing--demo .erp-pagination__btn[aria-current='page'] {
+  border-color: #c8f169;
+  background: #c8f169;
+  color: #0e1014;
+}
+.gal-landing--demo .erp-btn--primary:hover:not(:disabled) {
+  border-color: #d5f68a;
+  background: #d5f68a;
 }
 .gal-landing--demo .gal-top__inner,
 .gal-landing--demo .gal-landing__main {
@@ -1768,6 +1790,429 @@ body {
     flex: 1;
   }
   .gal-demobar .gal-sim .erp-select {
+    flex: 1;
+  }
+}
+
+/* ---------- 데모 목록 화면 (주문 관리): 템플릿 화면을 상단 메뉴 화면의 모양에 맞춘다 ---------- */
+.gal-landing--demo .erp-segmented {
+  gap: var(--erp-space-1);
+  padding: var(--erp-space-1);
+  border: 1px solid var(--erp-color-border);
+  border-radius: 12px;
+  background: var(--erp-color-surface);
+  scrollbar-width: none;
+}
+.gal-landing--demo .erp-segmented::-webkit-scrollbar {
+  display: none;
+}
+.gal-landing--demo .erp-segmented__item {
+  gap: 7px;
+  height: 36px;
+  padding: 0 var(--erp-space-3);
+  border: 0;
+  border-radius: 8px;
+  font-size: var(--erp-text-md);
+  white-space: nowrap;
+}
+.gal-landing--demo .erp-segmented__item[aria-pressed='true'] {
+  background: var(--erp-color-surface-sunken);
+  box-shadow: none;
+  font-weight: 650;
+}
+.gal-landing--demo .erp-segmented__count,
+.gal-landing--demo .erp-segmented__item[aria-pressed='true'] .erp-segmented__count {
+  min-width: 0;
+  padding: 0;
+  background: none;
+  color: var(--erp-color-text-subtle);
+  font-weight: var(--erp-weight-regular);
+}
+/* 선택된 버튼은 바탕이 한 단계 어두워 건수 글자도 한 단계 진하게 (라이트 대비 4.5:1) */
+.gal-landing--demo .erp-segmented__item[aria-pressed='true'] .erp-segmented__count {
+  color: var(--erp-color-text-muted);
+}
+/* 상태 색 네모: 주문은 대시보드의 주문 단계 막대와 같은 색, 구매 요청은 상태 배지와 같은 색.
+   버튼 순서는 '전체' 다음 ORDER_STATUSES · PURCHASE_STATUSES 순서다. */
+.gal-landing--demo .erp-segmented[aria-label='주문 상태 필터'] .erp-segmented__item:nth-child(n + 2)::before,
+.gal-landing--demo .erp-segmented[aria-label='구매 요청 상태 필터'] .erp-segmented__item:nth-child(n + 2)::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--gal-seg);
+}
+.gal-landing--demo .erp-segmented[aria-label='주문 상태 필터'] .erp-segmented__item:nth-child(2) {
+  --gal-seg: var(--gal-p1);
+}
+.gal-landing--demo .erp-segmented[aria-label='주문 상태 필터'] .erp-segmented__item:nth-child(3) {
+  --gal-seg: var(--erp-status-warning-fg);
+}
+.gal-landing--demo .erp-segmented[aria-label='주문 상태 필터'] .erp-segmented__item:nth-child(3):not([aria-pressed='true']) .erp-segmented__count {
+  color: var(--erp-status-warning-fg);
+}
+.gal-landing--demo .erp-segmented[aria-label='주문 상태 필터'] .erp-segmented__item:nth-child(4) {
+  --gal-seg: var(--gal-p3);
+}
+.gal-landing--demo .erp-segmented[aria-label='주문 상태 필터'] .erp-segmented__item:nth-child(5) {
+  --gal-seg: var(--gal-p4);
+}
+.gal-landing--demo .erp-segmented[aria-label='주문 상태 필터'] .erp-segmented__item:nth-child(6) {
+  --gal-seg: var(--gal-done);
+}
+.gal-landing--demo .erp-segmented[aria-label='주문 상태 필터'] .erp-segmented__item:nth-child(7) {
+  --gal-seg: var(--erp-status-danger-fg);
+}
+/* 구매 요청: 작성 중 · 승인 대기 · 승인 · 반려 */
+.gal-landing--demo .erp-segmented[aria-label='구매 요청 상태 필터'] .erp-segmented__item:nth-child(2) {
+  --gal-seg: var(--erp-color-text-subtle);
+}
+.gal-landing--demo .erp-segmented[aria-label='구매 요청 상태 필터'] .erp-segmented__item:nth-child(3) {
+  --gal-seg: var(--erp-status-warning-fg);
+}
+.gal-landing--demo .erp-segmented[aria-label='구매 요청 상태 필터'] .erp-segmented__item:nth-child(3):not([aria-pressed='true']) .erp-segmented__count {
+  color: var(--erp-status-warning-fg);
+}
+.gal-landing--demo .erp-segmented[aria-label='구매 요청 상태 필터'] .erp-segmented__item:nth-child(4) {
+  --gal-seg: var(--erp-status-success-fg);
+}
+.gal-landing--demo .erp-segmented[aria-label='구매 요청 상태 필터'] .erp-segmented__item:nth-child(5) {
+  --gal-seg: var(--erp-status-danger-fg);
+}
+
+/* 검색·기간: 상자 없이 본문 위에 바로 놓는다 */
+.gal-landing--demo .erp-toolbar {
+  gap: 10px var(--erp-space-3);
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.gal-landing--demo .erp-toolbar__main {
+  gap: 10px var(--erp-space-3);
+}
+.gal-landing--demo .erp-toolbar .erp-cluster {
+  gap: 6px;
+}
+.gal-landing--demo .erp-toolbar .erp-input,
+.gal-landing--demo .erp-toolbar .erp-select {
+  min-height: 40px;
+  border-radius: 10px;
+  font-size: var(--erp-text-sm);
+}
+.gal-landing--demo .erp-toolbar .erp-search__input {
+  width: 340px;
+  max-width: 100%;
+  font-size: var(--erp-text-md);
+}
+.gal-landing--demo .erp-toolbar .erp-btn {
+  height: 40px;
+  padding: 0 var(--erp-space-3);
+  border-radius: 10px;
+  font-weight: var(--erp-weight-regular);
+}
+.gal-landing--demo .erp-toolbar .erp-btn[aria-pressed='true'] {
+  background: var(--erp-color-surface-sunken);
+  color: var(--erp-color-text);
+  font-weight: 600;
+}
+.gal-landing--demo .erp-toolbar__end {
+  color: var(--erp-color-text-subtle);
+}
+
+/* 표 */
+.gal-landing--demo .erp-table-wrap {
+  border-radius: 14px;
+}
+.gal-landing--demo .erp-table {
+  font-size: var(--erp-text-md);
+}
+.gal-landing--demo .erp-table th,
+.gal-landing--demo .erp-table td {
+  padding: 0 var(--erp-space-4);
+}
+.gal-landing--demo .erp-table thead th {
+  height: 44px;
+  background: var(--erp-color-surface);
+  color: var(--erp-color-text-subtle);
+  font-weight: var(--erp-weight-medium);
+}
+.gal-landing--demo .erp-table thead .erp-table__cell--sticky-start {
+  background: var(--erp-color-surface);
+}
+.gal-landing--demo .erp-table--compact td,
+.gal-landing--demo .erp-table--compact tbody th {
+  height: 48px;
+}
+.gal-landing--demo .erp-table tbody td,
+.gal-landing--demo .erp-table tbody th {
+  border-bottom-color: var(--gal-line2);
+}
+.gal-landing--demo .erp-card {
+  border-radius: 14px;
+}
+
+/* 페이지 이동 */
+.gal-landing--demo .erp-pagination__summary {
+  color: var(--erp-color-text-subtle);
+}
+.gal-landing--demo .erp-pagination__btn {
+  min-width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: transparent;
+}
+.gal-landing--demo .erp-pagination .erp-select {
+  min-height: 36px;
+  border-radius: 8px;
+}
+
+@media (max-width: 720px) {
+  /* 상태 버튼은 한 줄로 두고 가로로 밀어 본다 */
+  .gal-landing--demo .erp-segmented {
+    display: flex;
+    flex-wrap: nowrap;
+    align-self: stretch;
+    max-width: none;
+    margin: 0 calc(-1 * clamp(16px, 4vw, 48px));
+    padding: var(--erp-space-1) clamp(16px, 4vw, 48px);
+    overflow-x: auto;
+    border-right: 0;
+    border-left: 0;
+    border-radius: 0;
+  }
+  .gal-landing--demo .erp-segmented__item {
+    flex: none;
+  }
+  .gal-landing--demo .erp-toolbar__main,
+  .gal-landing--demo .erp-search,
+  .gal-landing--demo .erp-search__input {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  /* 날짜 두 칸과 '~'가 한 줄을 채우고, 기간 버튼은 다음 줄로 내려간다 */
+  .gal-landing--demo .erp-toolbar .erp-cluster .erp-input {
+    flex: 1 1 calc(50% - 12px);
+    width: auto;
+    min-width: 0;
+  }
+  .gal-landing--demo .erp-toolbar__end {
+    margin-left: 0;
+  }
+  .gal-landing--demo .erp-pagination {
+    justify-content: center;
+  }
+  .gal-landing--demo .erp-pagination__summary,
+  .gal-landing--demo .erp-pagination__size {
+    flex: 1 1 100%;
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+/* ---------- 데모 상품·재고: 상태별 숫자 칸, 재고 막대, 품목 패널 ---------- */
+.gal-landing--demo .erp-page > .erp-metric-group {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  max-width: 880px;
+}
+.gal-landing--demo .erp-page > .erp-metric-group .erp-metric {
+  gap: var(--erp-space-1);
+  min-width: 0;
+  padding: var(--erp-space-3) 14px;
+  border-radius: 12px;
+}
+.gal-landing--demo .erp-page > .erp-metric-group .erp-metric__label {
+  gap: 6px;
+  font-weight: 600;
+}
+.gal-landing--demo .erp-page > .erp-metric-group .erp-metric__value {
+  font-size: 28px;
+  font-weight: 750;
+  line-height: 1.1;
+}
+.gal-landing--demo .erp-page > .erp-metric-group .erp-metric--interactive:hover {
+  border-color: var(--erp-color-text-subtle);
+}
+/* 눌린 칸은 그 칸의 상태색으로 칠한다 */
+.gal-landing--demo .erp-page > .erp-metric-group .erp-metric[aria-pressed='true'] {
+  --gal-tile: var(--erp-color-text-muted);
+  border-color: var(--gal-tile);
+  background: var(--erp-color-surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--gal-tile);
+}
+.gal-landing--demo .erp-page > .erp-metric-group .erp-metric[aria-pressed='true'] .erp-metric__hint {
+  /* 칠한 바탕 위에서도 4.5:1을 넘게 한 단계 진하게 */
+  color: var(--erp-color-text-muted);
+}
+.gal-landing--demo .erp-page > .erp-metric-group .erp-metric--warning[aria-pressed='true'] {
+  --gal-tile: var(--erp-status-warning-fg);
+  background: var(--erp-status-warning-bg);
+}
+.gal-landing--demo .erp-page > .erp-metric-group .erp-metric--danger[aria-pressed='true'] {
+  --gal-tile: var(--erp-status-danger-fg);
+  background: var(--erp-status-danger-bg);
+}
+.gal-landing--demo .erp-page > .erp-metric-group .erp-metric--success[aria-pressed='true'] {
+  --gal-tile: var(--erp-status-success-fg);
+  background: var(--erp-status-success-bg);
+}
+
+/* 표 */
+.gal-landing--demo .inv-level {
+  display: flex;
+  gap: 10px;
+}
+.gal-landing--demo .inv-meter {
+  background: var(--gal-track);
+}
+.gal-landing--demo .inv-level .inv-meter {
+  flex: 1;
+  min-width: 60px;
+  height: 6px;
+}
+.gal-landing--demo .erp-card .inv-meter {
+  height: 6px;
+}
+.gal-landing--demo .inv-meter__mark {
+  background: var(--erp-color-text-muted);
+}
+.gal-landing--demo .inv-qty {
+  font-weight: var(--erp-weight-bold);
+}
+.gal-landing--demo .inv-split {
+  --erp-split-aside: 380px;
+  gap: 20px;
+}
+
+/* 품목 패널: 상단 메뉴 화면에는 고정 상단 바가 없으므로 화면 위 16px에 붙는다 (패널이 목록 옆에 있을 때만) */
+@media (min-width: 1181px) {
+  .gal-landing--demo .inv-panel {
+    top: 16px;
+    max-height: calc(100vh - 32px);
+  }
+}
+.gal-landing--demo .inv-panel {
+  border-width: 1px;
+  border-color: var(--erp-color-border);
+  border-radius: 16px;
+}
+.gal-landing--demo .inv-panel .erp-panel__header {
+  align-items: flex-start;
+  padding: 20px 20px 0;
+  border-bottom: 0;
+}
+.gal-landing--demo .inv-panel .erp-panel__body {
+  gap: 18px;
+  padding: 18px 20px 20px;
+}
+.gal-landing--demo .inv-panel__sku {
+  color: var(--erp-color-primary);
+}
+.gal-landing--demo .inv-panel__title {
+  font-size: 20px;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+.gal-landing--demo .inv-panel__close {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-color: var(--erp-color-border);
+  background: transparent;
+}
+.gal-landing--demo .inv-figures {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.gal-landing--demo .inv-figure {
+  padding: 10px var(--erp-space-3);
+  border-radius: 10px;
+  background: var(--gal-surface2);
+}
+.gal-landing--demo .inv-figure__value,
+.gal-landing--demo .inv-figure--main .inv-figure__value {
+  font-size: 22px;
+  font-weight: 750;
+}
+.gal-landing--demo .inv-meter--lg {
+  height: 10px;
+}
+.gal-landing--demo .inv-meter--lg .inv-meter__mark {
+  top: -4px;
+  bottom: -4px;
+}
+.gal-landing--demo .inv-panel .erp-notice {
+  border-radius: 10px;
+}
+.gal-landing--demo .inv-section__title {
+  font-size: var(--erp-text-md);
+}
+/* 입고·출고 고르기: 바탕 위의 두 칸 중 고른 칸이 떠 보인다 */
+.gal-landing--demo .inv-type {
+  gap: var(--erp-space-1);
+  padding: var(--erp-space-1);
+  border-radius: 10px;
+  background: var(--gal-surface2);
+}
+.gal-landing--demo .inv-type__option {
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--erp-color-text-muted);
+  font-weight: var(--erp-weight-regular);
+}
+.gal-landing--demo .inv-type__option:has(input:checked) {
+  background: var(--erp-color-surface);
+  color: var(--erp-color-text);
+  font-weight: var(--erp-weight-bold);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+}
+.gal-landing--demo .inv-form .erp-input,
+.gal-landing--demo .inv-form .erp-select {
+  min-height: 42px;
+  border-radius: 10px;
+}
+.gal-landing--demo .inv-form__footer {
+  flex-direction: column;
+  align-items: stretch;
+}
+.gal-landing--demo .inv-form__footer .erp-btn {
+  justify-content: center;
+  height: 46px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: var(--erp-weight-bold);
+}
+.gal-landing--demo .inv-history__type--out {
+  background: var(--erp-color-surface-sunken);
+  color: var(--erp-color-text-muted);
+}
+
+@media (max-width: 720px) {
+  .gal-landing--demo .erp-page > .erp-metric-group {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gal-landing--demo .erp-toolbar__main > .erp-select {
+    flex: 1;
+  }
+}
+
+/* ---------- 데모 구매 요청·승인: 목록 머리의 등록 버튼 (모바일은 한 줄을 다 쓴다) ---------- */
+.gal-landing--demo .erp-page-header__actions > .erp-btn--primary {
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: var(--erp-weight-bold);
+}
+
+@media (max-width: 720px) {
+  .gal-landing--demo .erp-page-header__actions:has(> .erp-btn--primary) {
+    flex: 1 1 100%;
+  }
+  .gal-landing--demo .erp-page-header__actions > .erp-btn--primary {
     flex: 1;
   }
 }

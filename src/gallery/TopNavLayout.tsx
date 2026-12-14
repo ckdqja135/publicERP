@@ -36,7 +36,7 @@ interface TopNavLayoutProps {
 }
 
 /**
- * 사이드바 대신 상단 메뉴와 다크/라이트 테마를 쓰는 화면의 틀 (갤러리 첫 화면, 데모 대시보드).
+ * 사이드바 대신 상단 메뉴와 다크/라이트 테마를 쓰는 화면의 틀 (갤러리 첫 화면, 데모 화면).
  * 두 화면 사이를 오가도 이 컴포넌트가 그대로 남아 있어 테마가 유지된다.
  */
 export function TopNavLayout({ navItems, mainRef, variant, bar, children }: TopNavLayoutProps) {

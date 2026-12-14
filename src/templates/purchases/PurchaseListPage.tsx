@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Button } from '../../ui-kit/Button'
 import { DataTable, type Column, type SortState } from '../../ui-kit/DataTable'
-import { formatCurrency, formatDate, formatDateTime, uiText } from '../../ui-kit/locale'
+import { formatCurrency, formatDate, formatDateTime, toDateKey, uiText } from '../../ui-kit/locale'
 import { PageHeader } from '../../ui-kit/PageHeader'
 import { Pagination } from '../../ui-kit/Pagination'
 import { getCollectionState, StateView } from '../../ui-kit/StateView'
@@ -15,7 +15,7 @@ import {
   type PurchaseSortKey,
 } from './query'
 import type { PurchaseRequest } from './types'
-import { departments, PURCHASE_STATUSES, purchaseStatusMeta, purchaseTotal } from './workflow'
+import { departments, getNeededByAlert, PURCHASE_STATUSES, purchaseStatusMeta, purchaseTotal } from './workflow'
 
 export interface PurchaseListPageProps {
   requests: PurchaseRequest[]
@@ -32,6 +32,13 @@ export interface PurchaseListPageProps {
 
 const sortKeys: PurchaseSortKey[] = ['updatedAt', 'neededBy', 'total']
 
+/** 필요일이 가까운 처리 중 요청에 붙는 'D-3' · '2일 지남' 표시 */
+function NeededByTag({ request, today }: { request: PurchaseRequest; today: string }) {
+  const alert = getNeededByAlert(request, today)
+  if (!alert) return null
+  return <span className={`pur-due pur-due--${alert.tone}`}>{alert.label}</span>
+}
+
 export function PurchaseListPage({
   requests,
   onOpenRequest,
@@ -44,6 +51,8 @@ export function PurchaseListPage({
   title = '구매 요청',
 }: PurchaseListPageProps) {
   const [query, setQuery] = useState<PurchaseListQuery>(() => ({ ...defaultPurchaseListQuery, ...initialQuery }))
+  // 필요일 표시의 기준일. 렌더링마다 시각을 다시 읽지 않도록 처음 한 번만 정한다.
+  const [today] = useState(() => toDateKey(new Date()))
 
   function update(patch: Partial<PurchaseListQuery>) {
     const next = { ...query, page: 1, ...patch }
@@ -78,21 +87,39 @@ export function PurchaseListPage({
       key: 'title',
       header: '제목',
       cell: (r) => (
-        <span className="erp-truncate" title={r.title}>
+        <span className="erp-truncate pur-title" title={r.title}>
           {r.title}
         </span>
       ),
     },
-    { key: 'requester', header: '요청 부서 · 요청자', cell: (r) => `${r.department} · ${r.requester}` },
+    {
+      key: 'requester',
+      header: '요청 부서 · 요청자',
+      cell: (r) => (
+        <>
+          {r.department} <span className="pur-sub">· {r.requester}</span>
+        </>
+      ),
+    },
     {
       key: 'total',
       header: '예상 금액',
       align: 'end',
       sortable: true,
       firstSortDirection: 'desc',
-      cell: (r) => formatCurrency(purchaseTotal(r.lines)),
+      cell: (r) => <span className="pur-amount">{formatCurrency(purchaseTotal(r.lines))}</span>,
     },
-    { key: 'neededBy', header: '필요일', sortable: true, cell: (r) => <span className="erp-num">{formatDate(r.neededBy)}</span> },
+    {
+      key: 'neededBy',
+      header: '필요일',
+      sortable: true,
+      cell: (r) => (
+        <span className="pur-needed">
+          <span className="erp-num">{formatDate(r.neededBy)}</span>
+          <NeededByTag request={r} today={today} />
+        </span>
+      ),
+    },
     {
       key: 'updatedAt',
       header: '최근 처리',
@@ -151,6 +178,30 @@ export function PurchaseListPage({
         columns={columns}
         rows={result.rows}
         getRowKey={(r) => r.id}
+        renderCard={(r) => (
+          <>
+            <div className="erp-card__row">
+              <button type="button" className="erp-link erp-mono" onClick={() => onOpenRequest(r.id)}>
+                {r.id}
+              </button>
+              <span className="erp-card__end">
+                <StatusBadge {...purchaseStatusMeta[r.status]} />
+              </span>
+            </div>
+            <p className="erp-card__title pur-card__title">{r.title}</p>
+            <div className="erp-card__row erp-card__meta">
+              <span>
+                {r.department} · {r.requester}
+              </span>
+              <span className="erp-card__end erp-card__amount erp-num">{formatCurrency(purchaseTotal(r.lines))}</span>
+            </div>
+            <div className="erp-card__row erp-card__note erp-num pur-card__dates">
+              <span>필요일 {formatDate(r.neededBy)}</span>
+              <NeededByTag request={r} today={today} />
+              <span className="erp-card__end">처리 {formatDateTime(r.updatedAt)}</span>
+            </div>
+          </>
+        )}
         sort={query.sort}
         onSortChange={(sort) => {
           if (sortKeys.includes(sort.key as PurchaseSortKey)) update({ sort: sort as SortState<PurchaseSortKey> })
@@ -168,7 +219,13 @@ export function PurchaseListPage({
         }
       />
       {state === 'ready' && (
-        <Pagination page={result.page} pageSize={query.pageSize} total={result.filteredTotal} onPageChange={(page) => update({ page })} />
+        <Pagination
+          page={result.page}
+          pageSize={query.pageSize}
+          total={result.filteredTotal}
+          onPageChange={(page) => update({ page })}
+          note={`필요일 표시는 오늘(${formatDate(today)}) 기준, 처리 중인 요청만`}
+        />
       )}
     </div>
   )

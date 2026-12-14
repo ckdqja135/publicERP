@@ -38,6 +38,30 @@ export function canEditPurchase(request: PurchaseRequest) {
   return request.status === 'draft'
 }
 
+/** 필요일이 이 날수 안으로 다가온 요청만 목록에 남은 날짜를 표시한다. */
+export const NEEDED_BY_ALERT_DAYS = 7
+
+export interface NeededByAlert {
+  /** 필요일까지 남은 날수. 지났으면 음수. */
+  days: number
+  /** 'D-3', '오늘까지', '2일 지남' */
+  label: string
+  tone: 'danger' | 'warning' | 'neutral'
+}
+
+/**
+ * 아직 처리 중인(작성 중·승인 대기) 요청의 필요일이 가까우면 남은 날짜를 알려준다.
+ * 처리가 끝났거나(승인·반려) 필요일이 NEEDED_BY_ALERT_DAYS보다 멀면 null.
+ * 날짜는 모두 'YYYY-MM-DD' 키로 비교한다.
+ */
+export function getNeededByAlert(request: Pick<PurchaseRequest, 'status' | 'neededBy'>, todayKey: string): NeededByAlert | null {
+  if (request.status !== 'draft' && request.status !== 'submitted') return null
+  const days = Math.round((Date.parse(request.neededBy) - Date.parse(todayKey)) / 86_400_000)
+  if (Number.isNaN(days) || days > NEEDED_BY_ALERT_DAYS) return null
+  if (days < 0) return { days, label: `${-days}일 지남`, tone: 'danger' }
+  return { days, label: days === 0 ? '오늘까지' : `D-${days}`, tone: days <= 3 ? 'warning' : 'neutral' }
+}
+
 // ---------- 입력 검증 ----------
 
 export interface LineErrors {

@@ -100,6 +100,8 @@ export const uiText = {
   sortAscending: '오름차순 정렬됨',
   sortDescending: '내림차순 정렬됨',
   sortable: '정렬 가능',
+  sortBy: '정렬',
+  sortOption: (column: string, direction: 'asc' | 'desc') => `${column} ${direction === 'asc' ? '오름차순' : '내림차순'}`,
   dismiss: '알림 닫기',
   copy: '코드 복사',
   copied: '복사했습니다',

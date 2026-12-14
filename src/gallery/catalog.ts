@@ -129,7 +129,7 @@ export const templates: TemplateInfo[] = [
     designFocus: '수치와 경고: 재고율이 낮은 순으로 기본 정렬하고, 수량 막대와 부족·품절 배지, 선택 품목의 큰 숫자와 등록 후 재고 미리보기를 보여줍니다.',
     screens: [
       { name: '재고 목록', description: '재고 수준별 건수(누르면 필터), 검색, 보관 구역·분류 필터, 정렬' },
-      { name: '품목 패널', description: '현재 수량·안전재고·차이, 입고·출고 등록, 품목별 재고 이력' },
+      { name: '품목 패널', description: '현재 수량·안전재고·부족분, 입고·출고 등록, 품목별 재고 이력' },
     ],
     actions: [
       'SKU·상품명·위치 검색, 보관 구역·분류 필터',
@@ -187,7 +187,7 @@ export const templates: TemplateInfo[] = [
       '부서에서 필요한 물품을 요청하고 결재자가 승인·반려하는 사내 업무용입니다. 반려된 요청은 고쳐서 다시 올릴 수 있습니다.',
     designFocus: '폼과 결재 이력: 품목 행 편집, 오류 요약과 첫 오류로 포커스 이동, 화면 아래 고정 저장 버튼, 상세의 결재 단계·처리 패널·이력 타임라인.',
     screens: [
-      { name: '요청 목록', description: '상태별 건수 필터, 검색, 부서 필터, 정렬' },
+      { name: '요청 목록', description: '상태별 건수 필터, 검색, 부서 필터, 정렬, 필요일이 가까운 요청 표시(D-3 · 지남)' },
       { name: '등록·수정 폼', description: '요청 정보, 품목 행 추가·삭제, 합계, 작성 중 저장 또는 승인 요청' },
       { name: '요청 상세', description: '결재 진행 단계, 승인·반려(의견), 다시 작성, 처리 이력' },
     ],
@@ -256,6 +256,7 @@ export const templates: TemplateInfo[] = [
       { name: 'createPurchaseRequest / updatePurchaseRequest', description: '작성·수정한 요청을 만든다. 이력이 함께 쌓인다.' },
       { name: 'checkPurchaseAction / applyPurchaseAction', description: '상태별로 가능한 처리 확인과 반영. 허용되지 않으면 이유 또는 예외.' },
       { name: 'nextPurchaseId(existing, today)', description: '요청 번호 PR-YYMM-NNN. 서버가 번호를 정한다면 쓰지 않아도 된다.' },
+      { name: 'getNeededByAlert(request, today)', description: '처리 중인 요청의 필요일이 7일 안이면 D-N · 오늘까지 · N일 지남 표시. 아니면 null.' },
     ],
     customize: [
       'workflow.ts — 상태 이름·색, 부서 목록(departments), 검증 규칙',

@@ -603,6 +603,8 @@
 
 /* ---------- 표 ---------- */
 .erp-table-wrap {
+  /* 스크린리더 전용 글자(position: absolute)가 가로 스크롤 상자 밖으로 빠져 화면 폭을 넓히지 않게 한다 */
+  position: relative;
   overflow-x: auto;
   background: var(--erp-color-surface);
   border: 1px solid var(--erp-color-border);
@@ -646,7 +648,8 @@
 .erp-table tbody tr:hover > * {
   background: var(--erp-color-row-hover);
 }
-.erp-table__row--selected > * {
+.erp-table .erp-table__row--selected > * {
+  /* 고정 열(.erp-table__cell--sticky-start)의 바탕보다 우선해 행 전체를 강조한다 */
   background: var(--erp-color-row-selected);
 }
 .erp-table__row--selected > :first-child {
@@ -706,6 +709,78 @@ th.erp-table__cell--end .erp-table__sort {
 }
 .erp-table__state-row:hover > * {
   background: transparent !important;
+}
+
+/* ---------- 좁은 화면의 카드 목록 (DataTable renderCard) ---------- */
+.erp-cards {
+  display: none;
+  flex-direction: column;
+  gap: var(--erp-space-3);
+}
+.erp-cards__sort {
+  display: flex;
+  align-items: center;
+  gap: var(--erp-space-2);
+  font-size: var(--erp-text-sm);
+  color: var(--erp-color-text-muted);
+  white-space: nowrap;
+}
+.erp-cards__sort .erp-select {
+  flex: 1;
+}
+.erp-cards__list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.erp-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--erp-space-2);
+  padding: 14px var(--erp-space-4);
+  background: var(--erp-color-surface);
+  border: 1px solid var(--erp-color-border);
+  border-radius: var(--erp-radius-lg);
+}
+.erp-card__row {
+  display: flex;
+  align-items: center;
+  gap: var(--erp-space-2);
+  min-width: 0;
+}
+.erp-card__title {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.erp-card__meta {
+  margin: 0;
+  font-size: var(--erp-text-sm);
+  color: var(--erp-color-text-muted);
+}
+.erp-card__note {
+  margin: 0;
+  font-size: var(--erp-text-xs);
+  color: var(--erp-color-text-subtle);
+}
+.erp-card__end {
+  margin-left: auto;
+}
+.erp-card__amount {
+  color: var(--erp-color-text);
+  font-size: var(--erp-text-lg);
+  font-weight: var(--erp-weight-bold);
+}
+@media (max-width: 720px) {
+  .erp-table-wrap--has-cards {
+    display: none;
+  }
+  .erp-cards {
+    display: flex;
+  }
 }
 
 /* ---------- 페이지 이동 ---------- */
@@ -1153,4 +1228,7 @@ th.erp-table__cell--end .erp-table__sort {
 .erp-metric--danger .erp-metric__label,
 .erp-metric--danger .erp-metric__value {
   color: var(--erp-status-danger-fg);
+}
+.erp-metric--success .erp-metric__label {
+  color: var(--erp-status-success-fg);
 }

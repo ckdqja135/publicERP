@@ -1,14 +1,11 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from '../../ui-kit/Button'
-import { DataTable, type Column } from '../../ui-kit/DataTable'
 import { focusFirstInvalid, SelectField, TextField } from '../../ui-kit/Field'
 import { Icon } from '../../ui-kit/Icon'
 import { formatDateTime, formatNumber } from '../../ui-kit/locale'
 import { Notice } from '../../ui-kit/Notice'
-import { DescriptionList } from '../../ui-kit/Panel'
-import { StatusBadge } from '../../ui-kit/StatusBadge'
-import { getStockLevel, movementReasons, movementTypeMeta, stockLevelMeta, validateMovement } from './stock'
-import { StockMeter } from './StockMeter'
+import { getStockLevel, movementReasons, movementTypeMeta, validateMovement } from './stock'
+import { meterMax, StockMeter } from './StockMeter'
 import type { MovementInput, MovementType, StockItem, StockMovement } from './types'
 
 interface StockItemPanelProps {
@@ -22,6 +19,45 @@ interface StockItemPanelProps {
 }
 
 const HISTORY_LIMIT = 10
+
+/**
+ * 좁은 화면에서 품목 패널을 화면 아래에서 올라오는 시트로 연다.
+ * 브라우저의 <dialog>를 써서 포커스 가두기와 Esc 닫기를 얻고, 닫히면 열기 전 위치(누른 SKU)로 포커스를 돌려준다.
+ */
+export function StockItemSheet({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null)
+
+  // 패널 제목으로 포커스를 옮기는 효과(useEffect)보다 먼저 열어야 해서 useLayoutEffect를 쓴다.
+  useLayoutEffect(() => {
+    const dialog = ref.current
+    if (!dialog) return
+    const previouslyFocused = document.activeElement as HTMLElement | null
+    dialog.showModal()
+    return () => {
+      dialog.close()
+      previouslyFocused?.focus()
+    }
+  }, [])
+
+  return (
+    <dialog
+      ref={ref}
+      className="inv-sheet"
+      aria-label="선택한 품목"
+      onCancel={(event) => {
+        // Esc: 선택 상태는 부모가 관리하므로 브라우저가 직접 닫지 않게 하고 onClose로 알린다.
+        event.preventDefault()
+        onClose()
+      }}
+      onClick={(event) => {
+        // 시트 바깥(어두운 배경)을 누르면 닫는다. 시트 안쪽은 패널이 꽉 채우므로 여기에 닿지 않는다.
+        if (event.target === event.currentTarget) onClose()
+      }}
+    >
+      {children}
+    </dialog>
+  )
+}
 
 export function StockItemPanel({ item, requestedSku, movements, onClose, onRegisterMovement }: StockItemPanelProps) {
   if (!item) {
@@ -63,7 +99,9 @@ function SelectedItem({
   const headingRef = useRef<HTMLHeadingElement>(null)
   const [feedback, setFeedback] = useState<{ tone: 'success' | 'danger'; message: string } | null>(null)
   const level = getStockLevel(item)
-  const gap = item.quantity - item.safetyStock
+  // 안전재고까지 모자란 수량 (모자라지 않으면 0)
+  const shortage = Math.max(0, item.safetyStock - item.quantity)
+  const max = meterMax(item.quantity, item.safetyStock)
 
   useEffect(() => {
     // 품목을 고르면 패널 제목으로 포커스를 옮긴다. 좁은 화면에서는 패널 위치로 스크롤된다.
@@ -85,38 +123,19 @@ function SelectedItem({
     }
   }
 
-  const historyColumns: Column<StockMovement>[] = [
-    { key: 'at', header: '일시', cell: (m) => <span className="erp-num">{formatDateTime(m.at)}</span> },
-    { key: 'type', header: '구분', cell: (m) => <StatusBadge {...movementTypeMeta[m.type]} /> },
-    {
-      key: 'quantity',
-      header: '수량',
-      align: 'end',
-      cell: (m) => `${m.type === 'in' ? '+' : '−'}${formatNumber(m.quantity)}`,
-    },
-    { key: 'balance', header: '잔량', align: 'end', cell: (m) => formatNumber(m.balanceAfter) },
-    {
-      key: 'reason',
-      header: '사유',
-      cell: (m) => (
-        <span className="erp-truncate inv-reason" title={m.memo ? `${m.reason} · ${m.memo}` : m.reason}>
-          {m.reason}
-          {m.memo && ` · ${m.memo}`}
-        </span>
-      ),
-    },
-  ]
-
   return (
     <aside className={`erp-panel inv-panel inv-panel--${level}`} aria-labelledby={titleId}>
       <div className="erp-panel__header">
-        <div>
+        <div className="inv-panel__heading">
+          <p className="inv-panel__sku erp-mono">{item.sku}</p>
           <h2 id={titleId} ref={headingRef} tabIndex={-1} className="erp-panel__title inv-panel__title">
             {item.name}
           </h2>
-          <p className="inv-panel__sku erp-mono">{item.sku}</p>
+          <p className="inv-panel__meta">
+            {item.category} · 위치 <span className="erp-mono">{item.location}</span> · 단위 {item.unit}
+          </p>
         </div>
-        <button type="button" className="erp-btn erp-btn--ghost erp-btn--sm" onClick={onClose}>
+        <button type="button" className="erp-btn erp-btn--secondary erp-btn--sm inv-panel__close" onClick={onClose}>
           <Icon name="x" />
           <span className="erp-visually-hidden">패널 닫기</span>
         </button>
@@ -134,32 +153,40 @@ function SelectedItem({
             <span className="inv-figure__label">안전재고</span>
             <span className="inv-figure__value">{formatNumber(item.safetyStock)}</span>
           </div>
-          <div className="inv-figure">
-            <span className="inv-figure__label">안전재고 대비</span>
-            <span className={`inv-figure__value inv-figure__value--${gap < 0 ? 'negative' : 'positive'}`}>
-              {gap > 0 ? '+' : gap < 0 ? '−' : ''}
-              {formatNumber(Math.abs(gap))}
+          <div className={`inv-figure inv-figure--shortage${shortage > 0 ? ' inv-figure--short' : ''}`}>
+            <span className="inv-figure__label">부족분</span>
+            <span className="inv-figure__value">
+              {shortage > 0 ? (
+                formatNumber(shortage)
+              ) : (
+                <>
+                  <span aria-hidden="true">—</span>
+                  <span className="erp-visually-hidden">없음</span>
+                </>
+              )}
             </span>
           </div>
         </div>
-        <div className="inv-level inv-level--wide">
+        <div className="inv-gauge">
           <StockMeter quantity={item.quantity} safetyStock={item.safetyStock} size="lg" />
-          <StatusBadge {...stockLevelMeta[level]} size="md" />
+          {/* 막대 눈금 값. 같은 수치를 위 칸에서 읽을 수 있어 스크린리더에서는 숨긴다. */}
+          <div className="inv-gauge__scale erp-num" aria-hidden="true">
+            <span>0</span>
+            {item.safetyStock > 0 && (
+              <span className="inv-gauge__safety" style={{ left: `${(item.safetyStock / max) * 100}%` }}>
+                안전재고 {formatNumber(item.safetyStock)}
+              </span>
+            )}
+            <span>{formatNumber(max)}</span>
+          </div>
         </div>
         {level !== 'ok' && (
           <Notice tone={level === 'out' ? 'danger' : 'warning'}>
             {level === 'out'
               ? '재고가 없습니다. 출고할 수 없으며 입고가 필요합니다.'
-              : `안전재고보다 ${formatNumber(-gap)} ${item.unit} 적습니다. 입고를 검토하세요.`}
+              : `안전재고보다 ${formatNumber(shortage)} ${item.unit} 적습니다. 입고를 검토하세요.`}
           </Notice>
         )}
-        <DescriptionList
-          items={[
-            { label: '분류', value: item.category },
-            { label: '위치', value: <span className="erp-mono">{item.location}</span> },
-            { label: '최근 변동', value: formatDateTime(item.updatedAt), wide: true },
-          ]}
-        />
 
         {feedback && (
           <Notice key={feedback.message} tone={feedback.tone} live onDismiss={() => setFeedback(null)}>
@@ -184,12 +211,24 @@ function SelectedItem({
           {movements.length === 0 ? (
             <p className="erp-muted">기록된 입출고가 없습니다.</p>
           ) : (
-            <DataTable
-              caption={`${item.sku} 재고 이력`}
-              columns={historyColumns}
-              rows={movements.slice(0, HISTORY_LIMIT)}
-              getRowKey={(m) => m.id}
-            />
+            <ol className="inv-history">
+              {movements.slice(0, HISTORY_LIMIT).map((m) => (
+                <li key={m.id} className="inv-history__item">
+                  <span className={`inv-history__type inv-history__type--${m.type}`}>{movementTypeMeta[m.type].label}</span>
+                  <span className="inv-history__reason" title={m.memo ? `${m.reason} · ${m.memo}` : m.reason}>
+                    {m.reason}
+                    {m.memo && ` · ${m.memo}`}
+                  </span>
+                  <span className="inv-history__delta erp-num">
+                    {m.type === 'in' ? '+' : '−'}
+                    {formatNumber(m.quantity)}
+                  </span>
+                  <span className="inv-history__meta erp-num">
+                    {formatDateTime(m.at)} · 잔량 {formatNumber(m.balanceAfter)}
+                  </span>
+                </li>
+              ))}
+            </ol>
           )}
         </section>
       </div>

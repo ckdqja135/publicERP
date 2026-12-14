@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { Button } from '../../ui-kit/Button'
 import { DataTable, type Column, type SortState } from '../../ui-kit/DataTable'
 import { formatNumber, uiText } from '../../ui-kit/locale'
@@ -17,7 +17,7 @@ import {
   type StockSortKey,
 } from './query'
 import { countStockLevels, getStockLevel, getZone, stockLevelMeta } from './stock'
-import { StockItemPanel } from './StockItemPanel'
+import { StockItemPanel, StockItemSheet } from './StockItemPanel'
 import { StockMeter } from './StockMeter'
 import type { MovementInput, StockItem, StockMovement } from './types'
 
@@ -43,6 +43,18 @@ export interface InventoryPageProps {
 
 const sortKeys: StockSortKey[] = ['sku', 'name', 'quantity', 'safetyStock', 'ratio']
 
+// 이 폭 이하에서는 표 대신 카드 목록을 보여주고, 품목 패널을 화면 아래에서 올라오는 시트로 연다.
+// ui-kit.css의 카드 목록 전환 폭(720px)과 같게 둔다.
+const COMPACT_QUERY = '(max-width: 720px)'
+function subscribeCompact(onChange: () => void) {
+  const list = window.matchMedia(COMPACT_QUERY)
+  list.addEventListener('change', onChange)
+  return () => list.removeEventListener('change', onChange)
+}
+const isCompact = () => window.matchMedia(COMPACT_QUERY).matches
+// 서버 렌더링에서는 넓은 화면으로 그린다.
+const isCompactOnServer = () => false
+
 export function InventoryPage({
   items,
   movements,
@@ -57,6 +69,7 @@ export function InventoryPage({
   title = '상품·재고',
 }: InventoryPageProps) {
   const [query, setQuery] = useState<StockListQuery>(() => ({ ...defaultStockListQuery, ...initialQuery }))
+  const compact = useSyncExternalStore(subscribeCompact, isCompact, isCompactOnServer)
 
   function update(patch: Partial<StockListQuery>) {
     const next = { ...query, page: 1, ...patch }
@@ -70,9 +83,20 @@ export function InventoryPage({
   const state = getCollectionState({ loading, error, totalCount: items.length, visibleCount: result.filteredTotal })
   const zones = [...new Set(items.map((i) => getZone(i.location)))].sort()
   const categories = [...new Set(items.map((i) => i.category))].sort()
-  const selected = state === 'ready' || state === 'no-results' ? items.find((i) => i.sku === selectedSku) : undefined
+  const listShown = state === 'ready' || state === 'no-results'
+  const selected = listShown ? items.find((i) => i.sku === selectedSku) : undefined
 
   const toggleLevel = (level: StockLevelFilter) => update({ level: query.level === level ? 'all' : level })
+
+  const panel = (
+    <StockItemPanel
+      item={selected}
+      requestedSku={selectedSku}
+      movements={selected ? movements.filter((m) => m.sku === selected.sku) : []}
+      onClose={() => onSelectSku(null)}
+      onRegisterMovement={onRegisterMovement}
+    />
+  )
 
   const columns: Column<StockItem>[] = [
     {
@@ -94,15 +118,17 @@ export function InventoryPage({
     },
     {
       key: 'name',
-      header: '상품명',
+      header: '상품명 · 위치',
       sortable: true,
       cell: (item) => (
-        <span className="erp-truncate" title={item.name}>
-          {item.name}
+        <span className="inv-name">
+          <span className="erp-truncate" title={item.name}>
+            {item.name}
+          </span>
+          <span className="inv-loc erp-mono">{item.location}</span>
         </span>
       ),
     },
-    { key: 'location', header: '위치', cell: (item) => <span className="erp-mono">{item.location}</span> },
     {
       key: 'quantity',
       header: '현재 수량',
@@ -136,7 +162,13 @@ export function InventoryPage({
       />
 
       <MetricGroup label="재고 수준별 품목 수 (누르면 필터)">
-        <Metric label="전체 품목" value={formatNumber(items.length)} onClick={() => update({ level: 'all' })} pressed={query.level === 'all'} />
+        <Metric
+          label="전체 품목"
+          value={formatNumber(items.length)}
+          hint="SKU"
+          onClick={() => update({ level: 'all' })}
+          pressed={query.level === 'all'}
+        />
         <Metric
           label="안전재고 미만"
           tone={levels.low + levels.out > 0 ? 'warning' : 'default'}
@@ -153,7 +185,14 @@ export function InventoryPage({
           onClick={() => toggleLevel('out')}
           pressed={query.level === 'out'}
         />
-        <Metric label="정상" value={formatNumber(levels.ok)} onClick={() => toggleLevel('ok')} pressed={query.level === 'ok'} />
+        <Metric
+          label="정상"
+          tone="success"
+          value={formatNumber(levels.ok)}
+          hint="안전재고 이상"
+          onClick={() => toggleLevel('ok')}
+          pressed={query.level === 'ok'}
+        />
       </MetricGroup>
 
       <Toolbar
@@ -215,6 +254,37 @@ export function InventoryPage({
               if (sortKeys.includes(sort.key as StockSortKey)) update({ sort: sort as SortState<StockSortKey> })
             }}
             isRowSelected={(item) => item.sku === selectedSku}
+            renderCard={(item) => (
+              <>
+                <div className="erp-card__row">
+                  <button
+                    type="button"
+                    className="erp-link erp-mono"
+                    aria-current={item.sku === selectedSku ? 'true' : undefined}
+                    onClick={() => onSelectSku(item.sku)}
+                  >
+                    {item.sku}
+                  </button>
+                  <span className="erp-card__end">
+                    <StatusBadge {...stockLevelMeta[getStockLevel(item)]} />
+                  </span>
+                </div>
+                <div className="erp-card__row">
+                  <p className="erp-card__title">{item.name}</p>
+                  <span className="erp-card__end inv-loc erp-mono">{item.location}</span>
+                </div>
+                <div className="erp-card__row">
+                  <StockMeter quantity={item.quantity} safetyStock={item.safetyStock} />
+                  <span className="erp-card__meta erp-num">
+                    <span className="erp-visually-hidden">현재 수량 </span>
+                    <strong className="inv-card__qty">{formatNumber(item.quantity)}</strong>
+                    <span aria-hidden="true"> / </span>
+                    <span className="erp-visually-hidden">, 안전재고 </span>
+                    {formatNumber(item.safetyStock)} {item.unit}
+                  </span>
+                </div>
+              </>
+            )}
             getRowTone={(item) => {
               const level = getStockLevel(item)
               return level === 'out' ? 'danger' : level === 'low' ? 'warning' : undefined
@@ -236,16 +306,20 @@ export function InventoryPage({
               pageSize={query.pageSize}
               total={result.filteredTotal}
               onPageChange={(page) => update({ page })}
+              note="막대의 세로선이 안전재고"
             />
           )}
         </div>
-        <StockItemPanel
-          item={selected}
-          requestedSku={selectedSku}
-          movements={selected ? movements.filter((m) => m.sku === selected.sku) : []}
-          onClose={() => onSelectSku(null)}
-          onRegisterMovement={onRegisterMovement}
-        />
+        {compact ? (
+          // 좁은 화면: 목록이 보이고 고른 품목이 있을 때만 시트로 연다 (불러오는 중·오류 안내를 가리지 않게).
+          // 고르기 전 안내 패널은 보이지 않는다.
+          selectedSku &&
+          listShown && (
+            <StockItemSheet onClose={() => onSelectSku(null)}>{panel}</StockItemSheet>
+          )
+        ) : (
+          panel
+        )}
       </div>
     </div>
   )

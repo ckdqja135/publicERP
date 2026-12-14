@@ -1,4 +1,40 @@
-/* 구매 요청 템플릿 전용 스타일: 등록 폼, 품목 행 편집, 결재 진행·처리 영역 */
+/* 구매 요청 템플릿 전용 스타일: 목록의 필요일 표시, 등록 폼, 품목 행 편집, 결재 진행·처리 영역 */
+
+/* 목록 */
+.pur-title {
+  font-weight: var(--erp-weight-medium);
+}
+.pur-sub {
+  color: var(--erp-color-text-subtle);
+}
+.pur-amount {
+  font-weight: 600;
+}
+.pur-needed {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+/* 필요일이 가까운 처리 중 요청: 'D-3' · '오늘까지' · '2일 지남' */
+.pur-due {
+  color: var(--erp-color-text-subtle);
+  font-size: 11px;
+  font-weight: var(--erp-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+.pur-due--warning {
+  color: var(--erp-status-warning-fg);
+}
+.pur-due--danger {
+  color: var(--erp-status-danger-fg);
+}
+.pur-card__title {
+  font-size: var(--erp-text-lg);
+  font-weight: 600;
+}
+.pur-card__dates {
+  flex-wrap: wrap;
+}
 .pur-form {
   display: flex;
   flex-direction: column;

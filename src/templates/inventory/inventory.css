@@ -16,14 +16,14 @@
   align-items: center;
   gap: var(--erp-space-2);
 }
-.inv-level--wide {
+.inv-name {
   display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
-.inv-level--wide .inv-meter {
-  flex: 1;
-}
-.inv-reason {
-  --erp-truncate-width: 140px;
+.inv-loc {
+  color: var(--erp-color-text-subtle);
+  font-size: 11px;
 }
 
 /* 재고 막대: 채움 = 현재 수량, 세로 눈금 = 안전재고 */
@@ -94,10 +94,24 @@
   outline: 2px solid var(--erp-color-focus);
   outline-offset: 2px;
 }
+.inv-panel__heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
 .inv-panel__sku {
-  margin: 2px 0 0;
+  margin: 0;
   color: var(--erp-color-text-subtle);
   font-size: var(--erp-text-xs);
+}
+.inv-panel__meta {
+  margin: 0;
+  color: var(--erp-color-text-subtle);
+  font-size: var(--erp-text-xs);
+}
+.inv-panel__close {
+  flex: none;
 }
 @media (max-width: 1180px) {
   .inv-panel {
@@ -138,14 +152,37 @@
   font-size: var(--erp-text-sm);
   font-weight: var(--erp-weight-medium);
 }
-.inv-figure__value--negative {
-  color: var(--erp-status-danger-fg);
-}
-.inv-panel--low .inv-figure--main .inv-figure__value {
+.inv-panel--low :is(.inv-figure--main, .inv-figure--short) .inv-figure__value {
   color: var(--erp-status-warning-fg);
 }
-.inv-panel--out .inv-figure--main .inv-figure__value {
+.inv-panel--out :is(.inv-figure--main, .inv-figure--short) .inv-figure__value {
   color: var(--erp-status-danger-fg);
+}
+.inv-figure--shortage:not(.inv-figure--short) .inv-figure__value {
+  color: var(--erp-color-text-subtle);
+}
+
+/* 패널의 큰 막대와 눈금 값 (0 · 안전재고 · 끝값) */
+.inv-gauge {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.inv-gauge .inv-meter {
+  width: 100%;
+}
+.inv-gauge__scale {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  color: var(--erp-color-text-subtle);
+  font-size: 11px;
+}
+.inv-gauge__safety {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
 }
 
 .inv-section {
@@ -226,4 +263,91 @@
 .inv-preview__warn {
   color: var(--erp-status-warning-fg);
   font-weight: var(--erp-weight-bold);
+}
+
+/* 패널의 재고 이력: 구분 · 사유 · 수량 / 일시 · 잔량 */
+.inv-history {
+  display: flex;
+  flex-direction: column;
+  gap: var(--erp-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.inv-history__item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'type reason delta'
+    '. meta meta';
+  align-items: center;
+  gap: 2px var(--erp-space-2);
+  font-size: var(--erp-text-sm);
+}
+.inv-history__type {
+  grid-area: type;
+  padding: 2px 7px;
+  border-radius: var(--erp-radius-sm);
+  font-size: 11px;
+  font-weight: var(--erp-weight-bold);
+}
+.inv-history__type--in {
+  background: var(--erp-status-success-bg);
+  color: var(--erp-status-success-fg);
+}
+.inv-history__type--out {
+  background: var(--erp-status-neutral-bg);
+  color: var(--erp-status-neutral-fg);
+}
+.inv-history__reason {
+  grid-area: reason;
+  overflow: hidden;
+  color: var(--erp-color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inv-history__delta {
+  grid-area: delta;
+  font-weight: var(--erp-weight-bold);
+}
+.inv-history__meta {
+  grid-area: meta;
+  color: var(--erp-color-text-subtle);
+  font-size: var(--erp-text-xs);
+}
+
+/* 좁은 화면의 품목 카드 */
+.erp-card .inv-meter {
+  flex: 1;
+}
+.inv-card__qty {
+  color: var(--erp-color-text);
+  font-size: 15px;
+}
+
+/* 좁은 화면: 품목 패널을 화면 아래에서 올라오는 시트로 연다 (StockItemSheet) */
+.inv-sheet {
+  inset: auto 0 0;
+  width: 100%;
+  max-width: none;
+  max-height: 86vh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 20px 20px 0 0;
+  background: var(--erp-color-surface);
+  color: var(--erp-color-text);
+  box-shadow: 0 -20px 60px rgb(0 0 0 / 0.35);
+  overflow-y: auto;
+}
+.inv-sheet::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+.inv-sheet .inv-panel {
+  position: static;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
 }

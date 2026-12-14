@@ -7,6 +7,7 @@ import {
   checkPurchaseAction,
   countDraftErrors,
   createPurchaseRequest,
+  getNeededByAlert,
   nextPurchaseId,
   updatePurchaseRequest,
   validatePurchaseDraft,
@@ -86,6 +87,24 @@ describe('구매 요청 처리 흐름', () => {
   it('요청 번호는 같은 달 안에서 이어진다', () => {
     expect(nextPurchaseId([{ id: 'PR-2612-007' }, { id: 'PR-2611-020' }], '2026-12-14')).toBe('PR-2612-008')
     expect(nextPurchaseId([{ id: 'PR-2611-020' }], '2026-12-01')).toBe('PR-2612-001')
+  })
+})
+
+describe('필요일 알림', () => {
+  const today = '2026-12-15'
+  it('처리 중인 요청만, 필요일이 7일 안으로 다가왔을 때 알린다', () => {
+    expect(getNeededByAlert({ status: 'draft', neededBy: '2026-12-22' }, today)).toEqual({ days: 7, label: 'D-7', tone: 'neutral' })
+    expect(getNeededByAlert({ status: 'draft', neededBy: '2026-12-23' }, today)).toBeNull()
+    expect(getNeededByAlert({ status: 'approved', neededBy: '2026-12-16' }, today)).toBeNull()
+    expect(getNeededByAlert({ status: 'rejected', neededBy: '2026-12-01' }, today)).toBeNull()
+  })
+  it('3일 이내는 경고, 당일은 오늘까지, 지나면 지난 날수', () => {
+    expect(getNeededByAlert({ status: 'submitted', neededBy: '2026-12-18' }, today)).toEqual({ days: 3, label: 'D-3', tone: 'warning' })
+    expect(getNeededByAlert({ status: 'submitted', neededBy: '2026-12-15' }, today)).toEqual({ days: 0, label: '오늘까지', tone: 'warning' })
+    expect(getNeededByAlert({ status: 'draft', neededBy: '2026-12-11' }, today)).toEqual({ days: -4, label: '4일 지남', tone: 'danger' })
+  })
+  it('연·월이 바뀌어도 날수를 맞게 센다', () => {
+    expect(getNeededByAlert({ status: 'draft', neededBy: '2027-01-03' }, '2026-12-29')?.label).toBe('D-5')
   })
 })
 
