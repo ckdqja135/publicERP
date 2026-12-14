@@ -1,0 +1,124 @@
+/* 주문 상세 전용 스타일. 목록 화면은 ui-kit 스타일만으로 동작한다. */
+.ord-status {
+  display: flex;
+  flex-direction: column;
+  gap: var(--erp-space-4);
+}
+.ord-status__cancelled {
+  display: flex;
+  align-items: center;
+  gap: var(--erp-space-2);
+  margin: 0;
+  color: var(--erp-color-text-muted);
+}
+
+.ord-steps {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+.ord-steps__item {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 72px;
+  font-size: var(--erp-text-sm);
+  color: var(--erp-color-text-subtle);
+  text-align: center;
+}
+/* 단계 사이 연결선 */
+.ord-steps__item + .ord-steps__item::before {
+  content: '';
+  position: absolute;
+  top: 13px;
+  right: calc(50% + 18px);
+  left: calc(-50% + 18px);
+  height: 2px;
+  background: var(--erp-color-border);
+}
+.ord-steps__item--done + .ord-steps__item::before {
+  background: var(--erp-color-primary);
+}
+.ord-steps__marker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--erp-color-border-strong);
+  border-radius: 50%;
+  background: var(--erp-color-surface);
+  font-weight: var(--erp-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+.ord-steps__item--done {
+  color: var(--erp-color-text-muted);
+}
+.ord-steps__item--done .ord-steps__marker {
+  border-color: var(--erp-color-primary);
+  background: var(--erp-color-primary);
+  color: var(--erp-color-text-inverse);
+}
+.ord-steps__item--current {
+  color: var(--erp-color-text);
+  font-weight: var(--erp-weight-bold);
+}
+.ord-steps__item--current .ord-steps__marker {
+  border-color: var(--erp-color-primary);
+  color: var(--erp-color-primary);
+  box-shadow: 0 0 0 4px var(--erp-color-primary-weak);
+}
+
+.ord-change {
+  display: flex;
+  flex-direction: column;
+  gap: var(--erp-space-3);
+  padding-top: var(--erp-space-4);
+  border-top: 1px dashed var(--erp-color-border);
+}
+.ord-change__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--erp-space-3);
+}
+.ord-change__row > .erp-field:first-child {
+  width: 200px;
+}
+.ord-change__note {
+  flex: 1;
+  min-width: 220px;
+}
+
+.ord-amounts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--erp-space-1);
+  margin: 0;
+  padding: var(--erp-space-3) var(--erp-space-4);
+  border-top: 1px solid var(--erp-color-border);
+  background: var(--erp-color-surface-muted);
+  border-radius: 0 0 var(--erp-radius-lg) var(--erp-radius-lg);
+}
+.ord-amounts > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--erp-space-6);
+  font-size: var(--erp-text-sm);
+  color: var(--erp-color-text-muted);
+}
+.ord-amounts dd {
+  min-width: 120px;
+  margin: 0;
+  text-align: right;
+}
+.ord-amounts__total {
+  color: var(--erp-color-text) !important;
+  font-size: var(--erp-text-lg) !important;
+  font-weight: var(--erp-weight-bold);
+}

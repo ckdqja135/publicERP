@@ -1,0 +1,102 @@
+{
+  "orders": {
+    "example": "examples/orders-list/App.tsx",
+    "files": [
+      "src/templates/orders/OrderListPage.tsx",
+      "src/templates/orders/query.ts",
+      "src/templates/orders/status.ts",
+      "src/templates/orders/types.ts",
+      "src/ui-kit/Button.tsx",
+      "src/ui-kit/DataTable.tsx",
+      "src/ui-kit/Icon.tsx",
+      "src/ui-kit/PageHeader.tsx",
+      "src/ui-kit/Pagination.tsx",
+      "src/ui-kit/StateView.tsx",
+      "src/ui-kit/StatusBadge.tsx",
+      "src/ui-kit/Toolbar.tsx",
+      "src/ui-kit/locale.ts",
+      "src/ui-kit/tokens.css",
+      "src/ui-kit/ui-kit.css"
+    ],
+    "packages": [
+      "react"
+    ],
+    "expectText": [
+      "A-1003",
+      "김하나",
+      "결제 완료",
+      "₩39,600"
+    ]
+  },
+  "inventory": {
+    "example": "examples/inventory/App.tsx",
+    "files": [
+      "src/templates/inventory/InventoryPage.tsx",
+      "src/templates/inventory/StockItemPanel.tsx",
+      "src/templates/inventory/StockMeter.tsx",
+      "src/templates/inventory/inventory.css",
+      "src/templates/inventory/query.ts",
+      "src/templates/inventory/stock.ts",
+      "src/templates/inventory/types.ts",
+      "src/ui-kit/Button.tsx",
+      "src/ui-kit/DataTable.tsx",
+      "src/ui-kit/Field.tsx",
+      "src/ui-kit/Icon.tsx",
+      "src/ui-kit/Metric.tsx",
+      "src/ui-kit/Notice.tsx",
+      "src/ui-kit/PageHeader.tsx",
+      "src/ui-kit/Pagination.tsx",
+      "src/ui-kit/Panel.tsx",
+      "src/ui-kit/StateView.tsx",
+      "src/ui-kit/StatusBadge.tsx",
+      "src/ui-kit/Toolbar.tsx",
+      "src/ui-kit/locale.ts",
+      "src/ui-kit/tokens.css",
+      "src/ui-kit/ui-kit.css"
+    ],
+    "packages": [
+      "react"
+    ],
+    "expectText": [
+      "TAPE-48",
+      "박스 테이프 48mm",
+      "품절",
+      "품목을 선택하세요"
+    ]
+  },
+  "purchases": {
+    "example": "examples/purchases/App.tsx",
+    "files": [
+      "src/templates/purchases/PurchaseDetailPage.tsx",
+      "src/templates/purchases/PurchaseFormPage.tsx",
+      "src/templates/purchases/PurchaseListPage.tsx",
+      "src/templates/purchases/purchases.css",
+      "src/templates/purchases/query.ts",
+      "src/templates/purchases/types.ts",
+      "src/templates/purchases/workflow.ts",
+      "src/ui-kit/Button.tsx",
+      "src/ui-kit/DataTable.tsx",
+      "src/ui-kit/Dialog.tsx",
+      "src/ui-kit/Field.tsx",
+      "src/ui-kit/Icon.tsx",
+      "src/ui-kit/Notice.tsx",
+      "src/ui-kit/PageHeader.tsx",
+      "src/ui-kit/Pagination.tsx",
+      "src/ui-kit/Panel.tsx",
+      "src/ui-kit/StateView.tsx",
+      "src/ui-kit/StatusBadge.tsx",
+      "src/ui-kit/Timeline.tsx",
+      "src/ui-kit/Toolbar.tsx",
+      "src/ui-kit/locale.ts",
+      "src/ui-kit/tokens.css",
+      "src/ui-kit/ui-kit.css"
+    ],
+    "packages": [
+      "react"
+    ],
+    "expectText": [
+      "구매 요청 등록",
+      "아직 구매 요청이 없습니다"
+    ]
+  }
+}

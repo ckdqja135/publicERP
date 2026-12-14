@@ -1,0 +1,187 @@
+/* 구매 요청 템플릿 전용 스타일: 등록 폼, 품목 행 편집, 결재 진행·처리 영역 */
+.pur-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--erp-space-4);
+}
+.pur-form__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--erp-space-4);
+}
+.pur-form__wide {
+  grid-column: 1 / -1;
+}
+@media (max-width: 900px) {
+  .pur-form__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.pur-lines {
+  border: 0;
+  border-radius: 0;
+}
+.pur-lines td {
+  padding-top: var(--erp-space-2);
+  padding-bottom: var(--erp-space-2);
+  vertical-align: top;
+}
+.pur-lines td:not(.pur-lines__num) .erp-field {
+  min-width: 160px;
+}
+.pur-lines__num .erp-field {
+  width: 96px;
+  margin-left: auto;
+}
+.pur-lines__price .erp-field {
+  width: 130px;
+}
+.pur-lines__num .erp-input {
+  text-align: right;
+}
+.pur-lines .erp-field__error {
+  white-space: normal;
+}
+.pur-lines__no {
+  width: 40px;
+  color: var(--erp-color-text-subtle);
+  line-height: var(--erp-control-height);
+}
+.pur-lines td.erp-table__cell--end {
+  line-height: var(--erp-control-height);
+}
+.pur-lines__error {
+  padding: var(--erp-space-3) var(--erp-space-4) 0;
+}
+.pur-lines__empty {
+  padding: var(--erp-space-4);
+}
+
+/* 저장 버튼 영역: 긴 폼에서도 항상 보이도록 화면 아래에 붙인다 */
+.pur-form__actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--erp-space-3);
+  padding: var(--erp-space-3) var(--erp-space-4);
+  background: var(--erp-color-surface);
+  border: 1px solid var(--erp-color-border);
+  border-radius: var(--erp-radius-lg);
+  box-shadow: 0 -4px 16px rgba(16, 24, 40, 0.06);
+}
+.pur-form__total {
+  margin: 0;
+  color: var(--erp-color-text-muted);
+}
+.pur-form__total strong {
+  margin-left: var(--erp-space-2);
+  color: var(--erp-color-text);
+  font-size: var(--erp-text-xl);
+}
+
+/* 상세 */
+.pur-detail {
+  --erp-split-aside: 400px;
+}
+.pur-total {
+  margin: 0;
+  padding: var(--erp-space-3) var(--erp-space-4);
+  border-top: 1px solid var(--erp-color-border);
+  background: var(--erp-color-surface-muted);
+  border-radius: 0 0 var(--erp-radius-lg) var(--erp-radius-lg);
+  text-align: right;
+  color: var(--erp-color-text-muted);
+}
+.pur-total strong {
+  margin-left: var(--erp-space-3);
+  color: var(--erp-color-text);
+  font-size: var(--erp-text-lg);
+}
+.pur-multiline {
+  white-space: pre-wrap;
+}
+.pur-overdue {
+  color: var(--erp-status-danger-fg);
+  font-weight: var(--erp-weight-bold);
+}
+.pur-action {
+  border-top: 3px solid var(--erp-color-primary);
+}
+.pur-action__text {
+  margin: 0;
+  color: var(--erp-color-text-muted);
+  font-size: var(--erp-text-sm);
+}
+.pur-action__buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--erp-space-2);
+}
+
+.pur-steps {
+  display: flex;
+  gap: var(--erp-space-2);
+  margin: 0;
+  padding: var(--erp-space-3) var(--erp-space-4);
+  list-style: none;
+  background: var(--erp-color-surface);
+  border: 1px solid var(--erp-color-border);
+  border-radius: var(--erp-radius-lg);
+}
+.pur-steps__item {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--erp-space-2);
+  color: var(--erp-color-text-subtle);
+  font-size: var(--erp-text-sm);
+}
+.pur-steps__item + .pur-steps__item::before {
+  content: '';
+  flex: 0 0 24px;
+  height: 2px;
+  background: var(--erp-color-border);
+}
+.pur-steps__marker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--erp-color-border-strong);
+  border-radius: 50%;
+  background: var(--erp-color-surface);
+  font-weight: var(--erp-weight-bold);
+}
+.pur-steps__item--done {
+  color: var(--erp-color-text-muted);
+}
+.pur-steps__item--done .pur-steps__marker {
+  border-color: var(--erp-status-success-fg);
+  background: var(--erp-status-success-fg);
+  color: var(--erp-color-text-inverse);
+}
+.pur-steps__item--current {
+  color: var(--erp-color-text);
+  font-weight: var(--erp-weight-bold);
+}
+.pur-steps__item--current .pur-steps__marker {
+  border-color: var(--erp-color-primary);
+  color: var(--erp-color-primary);
+  box-shadow: 0 0 0 4px var(--erp-color-primary-weak);
+}
+.pur-steps__item--rejected {
+  color: var(--erp-status-danger-fg);
+  font-weight: var(--erp-weight-bold);
+}
+.pur-steps__item--rejected .pur-steps__marker {
+  border-color: var(--erp-status-danger-fg);
+  background: var(--erp-status-danger-fg);
+  color: var(--erp-color-text-inverse);
+}
