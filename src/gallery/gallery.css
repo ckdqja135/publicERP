@@ -863,7 +863,6 @@ body {
   margin-top: 2px;
 }
 .gal-tabs a:focus-visible,
-.gal-dash__list a:focus-visible,
 .gal-code__pre:focus-visible {
   outline: 2px solid var(--erp-color-focus);
   outline-offset: 2px;
@@ -1056,52 +1055,719 @@ body {
   }
 }
 
-/* ---------- 대시보드 ---------- */
-.gal-dashboard {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
-  gap: var(--erp-space-4);
-  align-items: start;
+/* ---------- 데모 대시보드: 상단 메뉴 화면 안에서 ui-kit 컴포넌트도 테마 색을 따른다 ---------- */
+/* ui-kit 토큰을 대시보드 화면 안에서만 바꾼다. 갤러리 첫 화면의 화면 구성 그림(흰 창)에는 영향이 없다. */
+.gal-landing--demo[data-theme='dark'] {
+  --gal-line: #262a33;
+  --gal-line2: #1e2229;
+  --gal-surface: #14171d;
+  --gal-track: #262a33;
+  --gal-bar: #c8f169;
+  /* 주문 단계 비율 막대 (색약 구분 검사 통과) */
+  --gal-p1: #9580eb;
+  --gal-p2: #cc8e3a;
+  --gal-p3: #5f8deb;
+  --gal-p4: #3fae74;
+  --erp-color-bg: #0e1014;
+  --erp-color-surface: #14171d;
+  --erp-color-surface-muted: #171a20;
+  --erp-color-surface-sunken: #1c1f26;
+  --erp-color-border: #262a33;
+  --erp-color-border-strong: #343944;
+  --erp-color-text: #edeef0;
+  --erp-color-text-muted: #b4b9c4;
+  --erp-color-text-subtle: #8c92a0;
+  --erp-color-text-inverse: #0e1014;
+  --erp-color-primary: #c8f169;
+  --erp-color-primary-hover: #d5f68a;
+  --erp-color-primary-weak: #232a17;
+  --erp-color-row-hover: #171a20;
+  --erp-color-row-selected: #232a17;
+  --erp-status-neutral-fg: #b4b9c4;
+  --erp-status-neutral-bg: #1c1f26;
+  --erp-status-neutral-border: #343944;
+  --erp-status-info-fg: #8fb0ff;
+  --erp-status-info-bg: #172036;
+  --erp-status-info-border: #2c3d66;
+  --erp-status-progress-fg: #b6a4ff;
+  --erp-status-progress-bg: #1f1a35;
+  --erp-status-progress-border: #3b3166;
+  --erp-status-success-fg: #5cc98e;
+  --erp-status-success-bg: #13281d;
+  --erp-status-success-border: #24503a;
+  --erp-status-warning-fg: #f2b661;
+  --erp-status-warning-bg: #2a2218;
+  --erp-status-warning-border: #4f3d22;
+  --erp-status-danger-fg: #ff8f80;
+  --erp-status-danger-bg: #2d1a19;
+  --erp-status-danger-border: #5c2c28;
+  --erp-shadow-sm: none;
+  --erp-shadow-dialog: 0 20px 48px rgba(0, 0, 0, 0.55);
 }
-.gal-dashboard .erp-metric {
+.gal-landing--demo[data-theme='light'] {
+  --gal-line2: #eeede8;
+  --gal-surface: #ffffff;
+  --gal-track: #ecebe5;
+  --gal-bar: #5e8a12;
+  --gal-p1: #7b61d9;
+  --gal-p2: #c47616;
+  --gal-p3: #2f6bd8;
+  --gal-p4: #2e8b57;
+  --erp-color-bg: #f7f7f4;
+  --erp-color-surface: #ffffff;
+  --erp-color-surface-muted: #fafaf7;
+  --erp-color-surface-sunken: #ecebe6;
+  --erp-color-border: #e3e2dc;
+  --erp-color-border-strong: #cbcac2;
+  --erp-color-text: #121418;
+  --erp-color-text-muted: #4e5360;
+  --erp-color-text-subtle: #666b77;
+  --erp-color-primary: #4a7300;
+  --erp-color-primary-hover: #3c5e00;
+  --erp-color-primary-weak: #eef3e2;
+  --erp-color-row-hover: #fafaf7;
+  --erp-color-row-selected: #eef3e2;
+  --erp-status-warning-fg: #8f5300;
+  --erp-status-warning-bg: #fdf1de;
+  --erp-status-warning-border: #f0d3a4;
+  --erp-status-danger-fg: #b3261e;
+  --erp-status-danger-bg: #fbe6e3;
+  --erp-status-danger-border: #f1c2bc;
+}
+/* 위험 버튼의 마우스 올림 색은 ui-kit에 고정값(어두운 빨강)이라 다크 바탕에서만 바꾼다. */
+.gal-landing--demo[data-theme='dark'] .erp-btn--danger:hover:not(:disabled) {
+  background: #ffa79b;
+}
+.gal-landing--demo .gal-top__inner,
+.gal-landing--demo .gal-landing__main {
+  max-width: 1280px;
+}
+.gal-landing--demo .gal-landing__main {
+  padding: 36px clamp(16px, 4vw, 48px) 56px;
+}
+
+/* 위치 표시와 데모 조작 */
+.gal-demobar {
+  border-bottom: 1px solid var(--gal-line);
+  background: var(--gal-surface);
+}
+.gal-demobar__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px var(--erp-space-4);
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 10px clamp(16px, 4vw, 48px);
+}
+.gal-demobar .erp-breadcrumb {
+  margin-right: auto;
+}
+.gal-demobar .gal-sim {
+  white-space: nowrap;
+}
+.gal-demobar__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--erp-space-2);
+}
+.gal-demobar .erp-select,
+.gal-demobar .erp-btn {
+  min-height: 36px;
+  border-radius: 8px;
+}
+.gal-demobar .erp-btn {
+  height: 36px;
+  padding: 0 var(--erp-space-3);
+  font-weight: 600;
+}
+
+/* 제목과 패널 배치 */
+.gal-landing--demo .erp-page {
+  max-width: none;
+  gap: var(--erp-space-6);
+}
+.gal-landing--demo .erp-page-header__title {
+  font-size: 32px;
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+.gal-landing--demo .erp-page-header__description {
+  margin-top: var(--erp-space-2);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.gal-landing--demo .gal-banner {
+  max-width: none;
+  margin-bottom: var(--erp-space-4);
+}
+.gal-dash__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--erp-space-6);
+}
+.gal-dash__wide {
+  grid-column: span 2;
+}
+.gal-dash__grid > .erp-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px;
+  border-radius: 16px;
+}
+.gal-dash__grid .erp-panel__header {
+  min-height: 0;
+  padding: 0;
+  border-bottom: 0;
+}
+.gal-dash__grid .erp-panel__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+}
+.gal-dash__grid .erp-panel__body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
   flex: 1;
-  min-width: 96px;
+  padding: 0;
+}
+.gal-dash__grid .erp-panel__actions .erp-btn {
+  gap: var(--erp-space-1);
+  height: 32px;
+  border-radius: 8px;
+  font-weight: var(--erp-weight-regular);
+}
+.gal-dash__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--erp-color-surface-sunken);
+  color: var(--erp-color-text);
+}
+.gal-dash__icon .erp-icon {
+  stroke-width: 1.8;
+}
+.gal-dash__aside {
+  font-size: var(--erp-text-sm);
+  color: var(--erp-color-text-subtle);
+}
+.gal-dash__block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 .gal-dash__subtitle {
-  margin: 0 0 var(--erp-space-2);
-  font-size: var(--erp-text-sm);
+  margin: 0;
+  font-size: var(--erp-text-md);
 }
-.gal-dash__list {
+.gal-dash__note {
+  margin: 0;
+  font-size: var(--erp-text-xs);
+  color: var(--erp-color-text-subtle);
+}
+.gal-dash__strong {
+  font-weight: 600;
+}
+
+/* 숫자 칸 (ui-kit Metric) */
+.gal-dash__metrics .erp-metric-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--erp-space-2);
+}
+.gal-dash__metrics--legend .erp-metric-group {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.gal-dash .erp-metric {
+  min-width: 0;
+  gap: var(--erp-space-1);
+  padding: 10px;
+}
+.gal-dash .erp-metric__value {
+  font-size: 24px;
+  font-variant-numeric: normal;
+  line-height: 1.2;
+}
+.gal-dash .erp-metric--interactive:hover {
+  border-color: var(--erp-color-text-subtle);
+}
+.gal-dash .erp-metric--warning {
+  border-color: var(--erp-status-warning-border);
+  background: var(--erp-status-warning-bg);
+}
+.gal-dash .erp-metric--danger {
+  border-color: var(--erp-status-danger-border);
+  background: var(--erp-status-danger-bg);
+}
+.gal-dash .erp-metric--warning .erp-metric__label,
+.gal-dash .erp-metric--danger .erp-metric__label {
+  font-weight: 600;
+}
+/* 주문 숫자 칸의 색 네모는 아래 비율 막대의 범례다. 칸 순서가 ORDER_STEPS 순서와 같다.
+   좁은 칸에서 이름이 줄바뀜되지 않게 경고 아이콘 대신 네모만 둔다 (경고는 칸 색과 막대 아래 문장으로 알린다). */
+.gal-dash__metrics--legend .erp-metric__label .erp-icon {
+  display: none;
+}
+.gal-dash__metrics--legend .erp-metric__label::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--gal-seg);
+}
+.gal-dash__metrics--legend .erp-metric:nth-child(1) {
+  --gal-seg: var(--gal-p1);
+}
+.gal-dash__metrics--legend .erp-metric:nth-child(2) {
+  --gal-seg: var(--gal-p2);
+}
+.gal-dash__metrics--legend .erp-metric:nth-child(3) {
+  --gal-seg: var(--gal-p3);
+}
+.gal-dash__metrics--legend .erp-metric:nth-child(4) {
+  --gal-seg: var(--gal-p4);
+}
+
+/* 주문 단계 비율 막대: 조각 사이는 2px 띄운다 */
+.gal-dash__stack {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+}
+.gal-dash__stack--empty {
+  border-radius: 4px;
+  background: var(--gal-track);
+}
+.gal-dash__seg {
+  flex: 1 1 0;
+  min-width: 2px;
+}
+.gal-dash__seg:first-child {
+  border-top-left-radius: 4px;
+  border-bottom-left-radius: 4px;
+}
+.gal-dash__seg:last-child {
+  border-top-right-radius: 4px;
+  border-bottom-right-radius: 4px;
+}
+.gal-dash__seg--pending {
+  background: var(--gal-p1);
+}
+.gal-dash__seg--paid {
+  background: var(--gal-p2);
+}
+.gal-dash__seg--preparing {
+  background: var(--gal-p3);
+}
+.gal-dash__seg--shipped {
+  background: var(--gal-p4);
+}
+
+/* 패널 안의 작은 표 */
+.gal-dash__table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--erp-text-md);
+}
+.gal-dash__table th {
+  padding: 0 10px 8px 0;
+  border-bottom: 1px solid var(--erp-color-border);
+  color: var(--erp-color-text-subtle);
+  font-size: var(--erp-text-xs);
+  font-weight: var(--erp-weight-medium);
+  text-align: left;
+  white-space: nowrap;
+}
+.gal-dash__table td {
+  padding: 11px 10px 11px 0;
+  border-bottom: 1px solid var(--gal-line2);
+  vertical-align: middle;
+}
+.gal-dash__table th:last-child,
+.gal-dash__table td:last-child {
+  padding-right: 0;
+}
+.gal-dash__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.gal-dash__table tbody tr:hover td {
+  background: var(--erp-color-row-hover);
+}
+.gal-dash__table .gal-dash__end {
+  text-align: right;
+  white-space: nowrap;
+}
+.gal-dash__name {
+  display: block;
+}
+.gal-dash__sub {
+  display: block;
+  width: fit-content;
+  margin-top: 2px;
+  font-size: var(--erp-text-xs);
+  color: var(--erp-color-text-subtle);
+}
+.gal-dash__sub > * + * {
+  margin-left: 6px;
+}
+.gal-dash__link {
+  color: var(--erp-color-primary);
+  font-weight: var(--erp-weight-medium);
+  text-decoration: none;
+}
+.gal-dash__link:hover {
+  text-decoration: underline;
+}
+.gal-dash__link.erp-mono {
+  font-size: var(--erp-text-xs);
+}
+.gal-dash__link:focus-visible,
+.gal-dash__details summary:focus-visible {
+  outline: 2px solid var(--erp-color-focus);
+  outline-offset: 2px;
+  border-radius: var(--erp-radius-sm);
+}
+.gal-dash__move {
+  display: flex;
+  align-items: center;
+  gap: var(--erp-space-1);
+  width: fit-content;
+  margin-bottom: var(--erp-space-1);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--gal-tone);
+}
+.gal-dash__tone--neutral {
+  --gal-tone: var(--erp-color-text-subtle);
+}
+.gal-dash__tone--info {
+  --gal-tone: var(--erp-status-info-fg);
+}
+.gal-dash__tone--progress {
+  --gal-tone: var(--erp-status-progress-fg);
+}
+.gal-dash__tone--success {
+  --gal-tone: var(--erp-status-success-fg);
+}
+.gal-dash__tone--warning {
+  --gal-tone: var(--erp-status-warning-fg);
+}
+.gal-dash__tone--danger {
+  --gal-tone: var(--erp-status-danger-fg);
+}
+
+/* 가로 막대 (재고율·채널·예산) */
+.gal-dash__track {
+  display: block;
+  height: 4px;
+  margin-top: 5px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--gal-track);
+}
+.gal-dash__track > span {
+  display: block;
+  height: 100%;
+}
+.gal-dash__track--out > span {
+  background: var(--erp-status-danger-fg);
+}
+.gal-dash__track--low > span {
+  background: var(--erp-status-warning-fg);
+}
+.gal-dash__track--ok > span {
+  background: var(--erp-status-success-fg);
+}
+.gal-dash__track--bar {
+  height: 8px;
+  margin-top: 0;
+  border-radius: 4px;
+}
+.gal-dash__track--bar > span {
+  border-radius: 0 4px 4px 0;
+  background: var(--gal-bar);
+}
+.gal-dash__tone--warning .gal-dash__track--bar > span {
+  background: var(--gal-tone);
+}
+.gal-dash__bars {
+  display: flex;
+  flex-direction: column;
+  gap: var(--erp-space-4);
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--erp-text-sm);
 }
-.gal-dash__list li {
+.gal-dash__bars--loose {
+  gap: 18px;
+}
+.gal-dash__bars li {
   display: flex;
-  align-items: center;
-  gap: var(--erp-space-3);
-  min-height: 34px;
-  border-bottom: 1px solid var(--erp-color-surface-sunken);
+  flex-direction: column;
+  gap: 7px;
 }
-.gal-dash__list li:last-child {
-  border-bottom: 0;
+.gal-dash__bars .gal-dash__sub {
+  margin-top: 0;
 }
-.gal-dash__list a {
-  color: var(--erp-color-primary);
-  text-decoration: none;
-  font-weight: var(--erp-weight-medium);
+.gal-dash__bar-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--erp-space-2);
 }
-.gal-dash__list a:hover {
-  text-decoration: underline;
-}
-.gal-dash__list .erp-truncate {
-  --erp-truncate-width: 180px;
+.gal-dash__bar-head > :first-child {
   flex: 1;
 }
-.gal-dash__end {
+.gal-dash__share {
+  width: 34px;
+  font-size: var(--erp-text-xs);
+  color: var(--erp-color-text-subtle);
+  text-align: right;
+}
+.gal-dash__rate {
   display: inline-flex;
   align-items: center;
+  gap: var(--erp-space-1);
+  font-size: var(--erp-text-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.gal-dash__rate--warning {
+  color: var(--gal-tone);
+}
+
+/* 큰 숫자 */
+.gal-dash__figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+  margin: 0;
+}
+.gal-dash__figures div,
+.gal-dash__figure {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+}
+.gal-dash__figures dt,
+.gal-dash__figure > span {
+  font-size: var(--erp-text-xs);
+  color: var(--erp-color-text-subtle);
+}
+.gal-dash__figures dd {
+  margin: 0;
+  padding-top: 6px;
+  font-size: 20px;
+  font-weight: 650;
+}
+.gal-dash__figures .gal-dash__hero,
+.gal-dash__figure strong {
+  padding-top: 0;
+  font-size: 28px;
+  font-weight: 750;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+/* 매출 막대 차트: 눈금선은 얇은 실선, 오늘(집계 중)은 흐리게 */
+.gal-chart {
+  display: flex;
+  gap: 10px;
+}
+.gal-chart__ticks {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 180px;
+  font-size: 11px;
+  color: var(--erp-color-text-subtle);
+}
+.gal-chart__ticks span {
+  position: absolute;
+  right: 0;
+  line-height: 1;
+  transform: translateY(50%);
+}
+.gal-chart__body {
+  display: flex;
+  flex-direction: column;
   gap: var(--erp-space-2);
-  margin-left: auto;
+  flex: 1;
+  min-width: 0;
+}
+.gal-chart__plot {
+  position: relative;
+  height: 180px;
+}
+.gal-chart__grid span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-bottom: 1px solid var(--gal-line2);
+}
+.gal-chart__grid span:first-child {
+  border-color: var(--erp-color-border);
+}
+.gal-chart__bars {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: 6px;
+}
+.gal-chart__col {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  flex: 1;
+  min-width: 0;
+}
+.gal-chart__bar {
+  width: min(28px, 100%);
+  border-radius: 4px 4px 0 0;
+  background: var(--gal-bar);
+}
+.gal-chart__bar--partial {
+  opacity: 0.45;
+}
+.gal-chart__col:hover .gal-chart__bar {
+  filter: brightness(1.15);
+}
+.gal-chart__tip {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  z-index: 2;
+  padding: 6px var(--erp-space-2);
+  border-radius: 6px;
+  background: var(--erp-color-text);
+  color: var(--erp-color-surface);
+  font-size: var(--erp-text-xs);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.gal-chart__col:hover .gal-chart__tip {
+  display: block;
+}
+/* 양 끝 막대의 설명은 패널 밖으로 나가지 않게 막대 쪽으로 붙인다. */
+.gal-chart__col:nth-child(-n + 2) .gal-chart__tip {
+  left: 0;
+  transform: none;
+}
+.gal-chart__col:nth-last-child(-n + 2) .gal-chart__tip {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+.gal-chart__labels {
+  display: flex;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--erp-color-text-subtle);
+}
+.gal-chart__labels span {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  white-space: nowrap;
+}
+.gal-dash__details summary {
+  width: fit-content;
+  color: var(--erp-color-primary);
+  font-size: var(--erp-text-sm);
+  font-weight: var(--erp-weight-medium);
+  cursor: pointer;
+}
+.gal-dash__details[open] summary {
+  margin-bottom: 10px;
+}
+
+/* 최근 활동 */
+.gal-dash__feed {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gal-dash__feed li {
+  position: relative;
+  display: flex;
+  gap: var(--erp-space-3);
+  padding-bottom: var(--erp-space-4);
+}
+.gal-dash__feed li:last-child {
+  padding-bottom: 0;
+}
+.gal-dash__feed li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 18px;
+  bottom: 0;
+  left: 3.5px;
+  width: 1px;
+  background: var(--erp-color-border);
+}
+.gal-dash__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--gal-tone);
+}
+.gal-dash__feed-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  line-height: 1.45;
+}
+.gal-dash__feed .gal-dash__sub {
+  margin-top: 0;
+}
+
+/* 980px 이하 2열: 넓은 매출 패널 앞에 빈칸이 생기지 않게 다음 패널로 채운다. 720px 이하 1열. */
+@media (max-width: 980px) {
+  .gal-dash__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: dense;
+  }
+}
+@media (max-width: 720px) {
+  .gal-dash__grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--erp-space-4);
+  }
+  .gal-dash__wide {
+    grid-column: auto;
+  }
+  .gal-dash__grid > .erp-panel {
+    padding: 18px;
+  }
+  .gal-chart__labels span:nth-child(even) {
+    visibility: hidden;
+  }
+  .gal-demobar__controls {
+    flex: 1 1 100%;
+  }
+  .gal-demobar .gal-sim {
+    flex: 1;
+  }
+  .gal-demobar .gal-sim .erp-select {
+    flex: 1;
+  }
 }

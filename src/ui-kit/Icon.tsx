@@ -33,6 +33,11 @@ const paths = {
   outbound: 'M12 15V4M7 9l5-5 5 5M5 20h14',
   sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-5.5v2m0 15v2M4.6 4.6 6 6m12 12 1.4 1.4M2.5 12h2m15 0h2M4.6 19.4 6 18M18 6l1.4-1.4',
   moon: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z',
+  barChart: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+  list: 'M4 6h16M4 12h10M4 18h6',
+  swap: 'M7 4v16M3 8l4-4 4 4M17 20V4m-4 12 4 4 4-4',
+  card: 'M5 6h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Zm-2 4h18M7 15h3',
+  clock: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17ZM12 7.5V12l3 2',
 } as const
 
 export type IconName = keyof typeof paths

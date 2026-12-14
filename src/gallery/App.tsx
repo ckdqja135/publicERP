@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { AppShell, type BreadcrumbItem, type NavSection } from '../ui-kit/AppShell'
+import { AppShell, Breadcrumb, type BreadcrumbItem, type NavSection } from '../ui-kit/AppShell'
 import { Button, LinkButton } from '../ui-kit/Button'
 import { ConfirmDialog } from '../ui-kit/Dialog'
 import { Icon } from '../ui-kit/Icon'
@@ -24,6 +24,7 @@ import { GalleryHomePage } from './pages/GalleryHomePage'
 import { TemplateDetailPage } from './pages/TemplateDetailPage'
 import { navigate, parseRoute, paths, useHashPath, type Route } from './router'
 import { simulateSave, SIMULATED_LOAD_ERROR, simulationOptions, type Simulation } from './simulation'
+import { TopNavLayout } from './TopNavLayout'
 
 /** 목록 화면의 검색·필터 조건. 상세에 다녀와도 유지되도록 앱이 보관한다 (새로고침하면 초기화). */
 interface ListQueries {
@@ -127,16 +128,15 @@ export function App({ store }: { store: DemoStore }) {
     },
   ]
 
-  // 갤러리 첫 화면은 사이드바 레이아웃 대신 상단 메뉴와 다크/라이트 테마를 가진 별도 화면이다.
-  if (route.name === 'gallery') {
-    return <GalleryHomePage navItems={sections.flatMap((s) => s.items)} mainRef={mainRef} />
-  }
-
   const demoRoot: BreadcrumbItem = { label: '데모', href: paths.dashboard() }
   let breadcrumb: BreadcrumbItem[]
   let content: ReactNode
 
   switch (route.name) {
+    case 'gallery':
+      breadcrumb = [{ label: '템플릿 갤러리' }]
+      content = <GalleryHomePage />
+      break
     case 'template': {
       const name = getTemplate(route.id).name
       breadcrumb = [
@@ -280,57 +280,36 @@ export function App({ store }: { store: DemoStore }) {
 
   const simulationLabel = simulationOptions.find((o) => o.value === simulation)?.label
 
-  return (
-    <AppShell
-      brand={
-        <a className="gal-brand" href={paths.gallery()}>
-          <span className="gal-brand__mark" aria-hidden="true">
-            모
-          </span>
-          <span>
-            <strong>모두의 ERP</strong>
-            <span className="gal-brand__sub">React 업무 화면 템플릿</span>
-          </span>
-        </a>
-      }
-      navLabel="주 메뉴"
-      sections={sections}
-      breadcrumb={breadcrumb}
-      mainRef={mainRef}
-      sidebarFooter={
-        <p className="gal-sidebar-note">
-          <Icon name="database" />
-          <span>데모 데이터는 이 브라우저(localStorage)에만 저장됩니다. 실제 업무 데이터 저장소가 아닙니다.</span>
-        </p>
-      }
-      topbarActions={
-        isDemo && (
-          <>
-            <StatusBadge
-              tone={state.modified ? 'info' : 'neutral'}
-              label={state.modified ? '데모 데이터 · 변경됨' : '데모 데이터 · 초기 상태'}
-            />
-            <label className="gal-sim">
-              <span>응답 시뮬레이션</span>
-              <select
-                className="erp-select erp-select--sm"
-                value={simulation}
-                onChange={(e) => setSimulation(e.target.value as Simulation)}
-              >
-                {simulationOptions.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <Button size="sm" icon="refresh" onClick={() => setResetOpen(true)}>
-              데모 데이터 초기화
-            </Button>
-          </>
-        )
-      }
-    >
+  const dataStatus = (
+    <StatusBadge
+      tone={state.modified ? 'info' : 'neutral'}
+      label={state.modified ? '데모 데이터 · 변경됨' : '데모 데이터 · 초기 상태'}
+    />
+  )
+  const simulationSelect = (
+    <label className="gal-sim">
+      <span>응답 시뮬레이션</span>
+      <select
+        className="erp-select erp-select--sm"
+        value={simulation}
+        onChange={(e) => setSimulation(e.target.value as Simulation)}
+      >
+        {simulationOptions.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+  const resetButton = (
+    <Button size="sm" icon="refresh" onClick={() => setResetOpen(true)}>
+      데모 데이터 초기화
+    </Button>
+  )
+
+  const body = (
+    <>
       {isDemo && state.persistFailed && (
         <div className="gal-banner">
           <Notice tone="warning" title="브라우저 저장소에 쓸 수 없습니다">
@@ -373,6 +352,68 @@ export function App({ store }: { store: DemoStore }) {
           뒤에는 지운 변경 내용을 복구할 수 없습니다.
         </p>
       </ConfirmDialog>
+    </>
+  )
+
+  // 갤러리 첫 화면과 대시보드는 사이드바 대신 상단 메뉴와 다크/라이트 테마를 쓴다.
+  if (route.name === 'gallery' || route.name === 'dashboard') {
+    return (
+      <TopNavLayout
+        navItems={sections.flatMap((s) => s.items)}
+        mainRef={mainRef}
+        variant={isDemo ? 'demo' : 'home'}
+        bar={
+          isDemo && (
+            <>
+              <Breadcrumb items={breadcrumb} />
+              {dataStatus}
+              <div className="gal-demobar__controls">
+                {simulationSelect}
+                {resetButton}
+              </div>
+            </>
+          )
+        }
+      >
+        {body}
+      </TopNavLayout>
+    )
+  }
+
+  return (
+    <AppShell
+      brand={
+        <a className="gal-brand" href={paths.gallery()}>
+          <span className="gal-brand__mark" aria-hidden="true">
+            모
+          </span>
+          <span>
+            <strong>모두의 ERP</strong>
+            <span className="gal-brand__sub">React 업무 화면 템플릿</span>
+          </span>
+        </a>
+      }
+      navLabel="주 메뉴"
+      sections={sections}
+      breadcrumb={breadcrumb}
+      mainRef={mainRef}
+      sidebarFooter={
+        <p className="gal-sidebar-note">
+          <Icon name="database" />
+          <span>데모 데이터는 이 브라우저(localStorage)에만 저장됩니다. 실제 업무 데이터 저장소가 아닙니다.</span>
+        </p>
+      }
+      topbarActions={
+        isDemo && (
+          <>
+            {dataStatus}
+            {simulationSelect}
+            {resetButton}
+          </>
+        )
+      }
+    >
+      {body}
     </AppShell>
   )
 }
