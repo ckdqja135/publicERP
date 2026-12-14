@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { AppShell, type BreadcrumbItem, type NavSection } from '../ui-kit/AppShell'
 import { Button, LinkButton } from '../ui-kit/Button'
 import { ConfirmDialog } from '../ui-kit/Dialog'
+import { Icon } from '../ui-kit/Icon'
 import { Notice } from '../ui-kit/Notice'
 import { PageHeader } from '../ui-kit/PageHeader'
 import { StateView } from '../ui-kit/StateView'
@@ -87,7 +88,7 @@ export function App({ store }: { store: DemoStore }) {
 
   const sections: NavSection[] = [
     {
-      title: '템플릿',
+      title: 'TEMPLATES',
       items: [
         {
           label: '템플릿 갤러리',
@@ -98,7 +99,7 @@ export function App({ store }: { store: DemoStore }) {
       ],
     },
     {
-      title: '데모 (목업 데이터)',
+      title: 'DEMO · 목업 데이터',
       items: [
         { label: '대시보드', href: paths.dashboard(), icon: 'home', current: route.name === 'dashboard' },
         {
@@ -126,15 +127,16 @@ export function App({ store }: { store: DemoStore }) {
     },
   ]
 
+  // 갤러리 첫 화면은 사이드바 레이아웃 대신 상단 메뉴와 다크/라이트 테마를 가진 별도 화면이다.
+  if (route.name === 'gallery') {
+    return <GalleryHomePage navItems={sections.flatMap((s) => s.items)} mainRef={mainRef} />
+  }
+
   const demoRoot: BreadcrumbItem = { label: '데모', href: paths.dashboard() }
   let breadcrumb: BreadcrumbItem[]
   let content: ReactNode
 
   switch (route.name) {
-    case 'gallery':
-      breadcrumb = [{ label: '템플릿 갤러리' }]
-      content = <GalleryHomePage data={state.data} />
-      break
     case 'template': {
       const name = getTemplate(route.id).name
       breadcrumb = [
@@ -283,7 +285,7 @@ export function App({ store }: { store: DemoStore }) {
       brand={
         <a className="gal-brand" href={paths.gallery()}>
           <span className="gal-brand__mark" aria-hidden="true">
-            ERP
+            모
           </span>
           <span>
             <strong>모두의 ERP</strong>
@@ -297,7 +299,8 @@ export function App({ store }: { store: DemoStore }) {
       mainRef={mainRef}
       sidebarFooter={
         <p className="gal-sidebar-note">
-          데모 데이터는 이 브라우저(localStorage)에만 저장됩니다. 실제 업무 데이터 저장소가 아닙니다.
+          <Icon name="database" />
+          <span>데모 데이터는 이 브라우저(localStorage)에만 저장됩니다. 실제 업무 데이터 저장소가 아닙니다.</span>
         </p>
       }
       topbarActions={

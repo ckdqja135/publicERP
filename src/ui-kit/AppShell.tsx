@@ -63,17 +63,7 @@ export function AppShell({
 
   return (
     <div className={navOpen ? 'erp-shell erp-shell--nav-open' : 'erp-shell'}>
-      <a
-        className="erp-skip-link"
-        href="#erp-main"
-        onClick={(e) => {
-          // 해시를 라우팅에 쓰는 앱에서도 동작하도록 주소를 바꾸지 않고 포커스만 옮긴다.
-          e.preventDefault()
-          targetMainRef.current?.focus()
-        }}
-      >
-        {uiText.skipToContent}
-      </a>
+      <SkipLink targetRef={targetMainRef} />
       <aside className="erp-sidebar" id="erp-sidebar">
         <div className="erp-sidebar__brand">{brand}</div>
         <nav aria-label={navLabel} className="erp-sidebar__nav" onClick={() => setNavOpen(false)}>
@@ -126,6 +116,23 @@ export function AppShell({
         </main>
       </div>
     </div>
+  )
+}
+
+/** 첫 Tab에 나타나는 '본문으로 건너뛰기' 링크. AppShell을 쓰지 않는 화면도 본문 요소(id="erp-main")와 함께 쓴다. */
+export function SkipLink({ targetRef }: { targetRef: RefObject<HTMLElement | null> }) {
+  return (
+    <a
+      className="erp-skip-link"
+      href="#erp-main"
+      onClick={(e) => {
+        // 해시를 라우팅에 쓰는 앱에서도 동작하도록 주소를 바꾸지 않고 포커스만 옮긴다.
+        e.preventDefault()
+        targetRef.current?.focus()
+      }}
+    >
+      {uiText.skipToContent}
+    </a>
   )
 }
 

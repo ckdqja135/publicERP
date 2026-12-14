@@ -54,10 +54,12 @@
   --erp-color-row-hover: #f3f6fd;
   --erp-color-row-selected: #e8eefc;
 
-  --erp-color-sidebar-bg: #161b26;
-  --erp-color-sidebar-text: #c9ced8;
-  --erp-color-sidebar-text-strong: #ffffff;
-  --erp-color-sidebar-active: #2a3244;
+  --erp-color-sidebar-bg: #ffffff;
+  --erp-color-sidebar-text: #343a46;
+  --erp-color-sidebar-text-strong: #1b1f27;
+  --erp-color-sidebar-hover: #eef0f3;
+  --erp-color-sidebar-active: #e8eefc;
+  --erp-color-sidebar-active-text: #1a43b3;
 
   /* 상태 색 — 항상 아이콘·문구와 함께 쓴다 (색만으로 상태를 구분하지 않는다) */
   --erp-status-neutral-fg: #3f4654;
@@ -82,7 +84,7 @@
   /* 그림자·레이아웃 */
   --erp-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
   --erp-shadow-dialog: 0 20px 48px rgba(16, 24, 40, 0.24);
-  --erp-sidebar-width: 232px;
+  --erp-sidebar-width: 248px;
   --erp-topbar-height: 52px;
   --erp-control-height: 34px;
   --erp-control-height-sm: 28px;
