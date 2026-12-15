@@ -18,6 +18,7 @@ import {
   priorityMeta,
   resolveBeforeId,
   validateCardDraft,
+  validateColumnTitle,
   wipState,
   type BoardFilter,
   type LaneBy,
@@ -38,7 +39,7 @@ export interface KanbanPageProps {
   cards: KanbanCard[]
   /** 열(상태) 목록. 없으면 할 일 · 진행 중 · 검토 중 · 완료 */
   columns?: BoardColumn[]
-  /** 꼬리표 순서(색 순서)와 선택지. 없으면 카드에 나온 순서 */
+  /** 꼬리표 순서(색 순서)와 선택지. 카드에만 있는 꼬리표(상세에서 새로 만든 것 등)는 뒤에 붙는다. */
   labels?: string[]
   /** 담당자·검수자 선택지. 없으면 카드에 나온 담당자 이름 */
   assignees?: string[]
@@ -52,6 +53,8 @@ export interface KanbanPageProps {
   /** 끌어서(또는 키보드로) 옮기기. 예외 메시지는 오류로 보여주고 카드를 원래 자리로 돌린다. */
   onMoveCard: (id: string, move: CardMove) => void | Promise<void>
   onDeleteCard?: (id: string) => void | Promise<void>
+  /** 열 추가 (열 머리 오른쪽 끝의 + 버튼). 새 열을 columns에 넣어 다시 넘긴다. 없으면 버튼을 숨긴다. */
+  onCreateColumn?: (title: string) => void | Promise<void>
   /** 기준일 'YYYY-MM-DD' (기한 판정). 기본값: 오늘 */
   today?: string
   loading?: boolean
@@ -82,6 +85,7 @@ export function KanbanPage({
   onUpdateCard,
   onMoveCard,
   onDeleteCard,
+  onCreateColumn,
   today: todayProp,
   loading,
   error,
@@ -99,7 +103,7 @@ export function KanbanPage({
   const [pending, setPending] = useState<Record<string, CardMove>>({})
   const [message, setMessage] = useState<Message | null>(null)
 
-  const labels = useMemo(() => labelsProp ?? [...new Set(cards.flatMap((c) => c.labels))], [labelsProp, cards])
+  const labels = useMemo(() => [...new Set([...(labelsProp ?? []), ...cards.flatMap((c) => c.labels)])], [labelsProp, cards])
   const assignees = useMemo(
     () => assigneesProp ?? [...new Set(cards.flatMap((c) => (c.assignee ? [c.assignee] : [])))].sort((a, b) => a.localeCompare(b, 'ko')),
     [assigneesProp, cards],
@@ -176,6 +180,13 @@ export function KanbanPage({
     const errors = validateCardDraft(draft, columns)
     if (hasDraftErrors(errors)) throw new BoardError(Object.values(errors)[0])
     await onCreateCard(normalizeDraft(draft))
+  }
+
+  async function createColumn(titleText: string) {
+    const problem = validateColumnTitle(columns, titleText)
+    if (problem) throw new BoardError(problem)
+    await onCreateColumn?.(titleText.trim())
+    setMessage({ tone: 'success', text: `‘${titleText.trim()}’ 열을 추가했습니다.` })
   }
 
   const selected = selectedCardId ? cards.find((c) => c.id === selectedCardId) : undefined
@@ -371,6 +382,7 @@ export function KanbanPage({
           }}
           onDrop={drop}
           onQuickAdd={quickAdd}
+          onAddColumn={onCreateColumn ? createColumn : undefined}
         />
       )}
       {panel}

@@ -9,7 +9,7 @@ import {
   type PointerEvent,
 } from 'react'
 import { Icon } from '../../ui-kit/Icon'
-import { dueState, laneKey, priorityMeta, shortDate, wipState, type Lane, type LaneBy } from './board'
+import { COLUMN_TITLE_MAX, dueState, laneKey, priorityMeta, shortDate, wipState, type Lane, type LaneBy } from './board'
 import type { BoardColumn, KanbanCard } from './types'
 
 /** 마우스는 이만큼(px) 움직여야 끌기로 본다. 그보다 작으면 누르기(상세 열기)다. */
@@ -76,6 +76,8 @@ export interface KanbanBoardProps {
   onDrop: (id: string, drop: BoardDrop) => void
   /** 열 아래 ‘카드 추가’로 제목만 적어 바로 만든다. 예외 메시지는 입력란 아래에 보여준다. */
   onQuickAdd: (status: string, lane: string, title: string) => Promise<void>
+  /** 열 머리 오른쪽 끝의 + 로 열을 추가한다. 없으면 버튼을 그리지 않는다. 예외 메시지는 입력란 아래에 보여준다. */
+  onAddColumn?: (title: string) => Promise<void>
 }
 
 /** 색 순서(1~6). 목록에 없으면 0(회색) */
@@ -169,6 +171,7 @@ export function KanbanBoard({
   onOpenCard,
   onDrop,
   onQuickAdd,
+  onAddColumn,
 }: KanbanBoardProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const pointer = useRef<PointerDrag | null>(null)
@@ -179,6 +182,10 @@ export function KanbanBoard({
   const [announce, setAnnounce] = useState('')
   const [adding, setAdding] = useState<string | null>(null)
   const addInputRef = useRef<HTMLInputElement>(null)
+  const [addingColumn, setAddingColumn] = useState(false)
+  const columnInputRef = useRef<HTMLInputElement>(null)
+  const columnButtonRef = useRef<HTMLButtonElement>(null)
+  const focusColumnButton = useRef(false)
   const hintId = useId()
 
   const rows: Lane[] = lanes.length > 0 ? lanes : [{ key: '', title: '', patch: {} }]
@@ -207,6 +214,18 @@ export function KanbanBoard({
   useEffect(() => {
     if (adding) addInputRef.current?.focus()
   }, [adding])
+
+  // 열 추가 입력란을 열면 그리로, 닫으면 + 버튼으로 포커스를 옮긴다.
+  useEffect(() => {
+    if (addingColumn) columnInputRef.current?.focus()
+    else if (focusColumnButton.current) columnButtonRef.current?.focus()
+    focusColumnButton.current = false
+  }, [addingColumn])
+
+  function closeColumnForm() {
+    focusColumnButton.current = true
+    setAddingColumn(false)
+  }
 
   function describe(t: Target): string {
     const lane = lanes.length > 0 ? `, ${laneById.get(t.lane)?.title ?? ''} 줄` : ''
@@ -432,7 +451,25 @@ export function KanbanBoard({
     }
   }
 
-  const template = columns.map((c) => (collapsedColumns.has(c.id) ? 'var(--kb-col-collapsed)' : 'minmax(var(--kb-col-min), 1fr)')).join(' ')
+  async function submitColumn(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = event.currentTarget
+    const input = form.elements.namedItem('title') as HTMLInputElement
+    const error = form.querySelector<HTMLElement>('[data-error]')
+    try {
+      await onAddColumn?.(input.value)
+      closeColumnForm()
+    } catch (e) {
+      if (!error) return
+      error.hidden = false
+      error.textContent = e instanceof Error ? e.message : '열을 추가하지 못했습니다.'
+    }
+  }
+
+  const template = [
+    ...columns.map((c) => (collapsedColumns.has(c.id) ? 'var(--kb-col-collapsed)' : 'minmax(var(--kb-col-min), 1fr)')),
+    ...(onAddColumn ? [addingColumn ? 'var(--kb-col-add-open)' : 'var(--kb-col-add)'] : []),
+  ].join(' ')
   const dragged = drag ? byId.get(drag.id) : undefined
 
   return (
@@ -473,6 +510,51 @@ export function KanbanBoard({
               </div>
             )
           })}
+          {onAddColumn && (
+            <div className="kb-col-add">
+              {addingColumn ? (
+                <form className="kb-col-add__form" onSubmit={submitColumn}>
+                  <label className="erp-visually-hidden" htmlFor={`${hintId}-column`}>
+                    새 열 이름
+                  </label>
+                  <input
+                    ref={columnInputRef}
+                    id={`${hintId}-column`}
+                    name="title"
+                    className="erp-input kb-add__input"
+                    placeholder="열 이름 입력 후 Enter"
+                    maxLength={COLUMN_TITLE_MAX}
+                    autoComplete="off"
+                    onChange={(e) => {
+                      const error = e.currentTarget.form?.querySelector<HTMLElement>('[data-error]')
+                      if (error) error.hidden = true
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') {
+                        e.preventDefault()
+                        closeColumnForm()
+                      }
+                    }}
+                    onBlur={(e) => {
+                      if (!e.currentTarget.value.trim()) setAddingColumn(false)
+                    }}
+                  />
+                  <p className="erp-field__error" data-error="" role="alert" hidden />
+                </form>
+              ) : (
+                <button
+                  ref={columnButtonRef}
+                  type="button"
+                  className="kb-col-add__open"
+                  aria-label="열 추가"
+                  title="열 추가"
+                  onClick={() => setAddingColumn(true)}
+                >
+                  <Icon name="plus" size={16} />
+                </button>
+              )}
+            </div>
+          )}
 
           {rows.map((lane) => {
             const laneCollapsed = lanes.length > 0 && collapsedLanes.has(lane.key)
@@ -638,6 +720,8 @@ export function KanbanBoard({
                       </div>
                     )
                   })),
+              // 열 추가 칸 아래는 비워 둔다 (격자 칸 수를 맞춘다).
+              !laneCollapsed && onAddColumn && <div key={`spacer:${lane.key}`} aria-hidden="true" />,
             ]
           })}
         </div>

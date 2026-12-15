@@ -28,6 +28,9 @@ export class BoardError extends Error {
 }
 
 export const TITLE_MAX = 100
+/** 꼬리표·열 이름 길이 한도 */
+export const LABEL_MAX = 20
+export const COLUMN_TITLE_MAX = 20
 
 function isDateKey(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
@@ -58,6 +61,7 @@ export interface CardDraftErrors {
   title?: string
   status?: string
   reviewer?: string
+  labels?: string
   start?: string
   due?: string
 }
@@ -70,6 +74,7 @@ export function validateCardDraft(draft: CardDraft, columns: BoardColumn[]): Car
   if (!columns.some((c) => c.id === draft.status)) errors.status = '없는 열입니다. 열을 다시 고르세요.'
   const reviewer = draft.reviewer?.trim()
   if (reviewer && reviewer === draft.assignee?.trim()) errors.reviewer = '검수자는 담당자와 다른 사람으로 정하세요.'
+  if (draft.labels.some((l) => l.trim().length > LABEL_MAX)) errors.labels = `꼬리표는 ${LABEL_MAX}자 이하로 입력하세요.`
   if (draft.start && !isDateKey(draft.start)) errors.start = '시작일 형식이 올바르지 않습니다.'
   if (draft.due !== null && !isDateKey(draft.due)) errors.due = '기한 형식이 올바르지 않습니다.'
   else if (draft.due && draft.start && !errors.start && draft.due < draft.start) errors.due = '기한은 시작일과 같거나 뒤여야 합니다.'
@@ -165,6 +170,26 @@ export function moveCard(cards: KanbanCard[], id: string, move: CardMove, meta: 
     return order === undefined || order === base.order ? base : { ...base, order }
   })
   return next
+}
+
+/** 새 열 이름 검사. 문제가 없으면 null */
+export function validateColumnTitle(columns: BoardColumn[], title: string): string | null {
+  const name = title.trim()
+  if (!name) return '열 이름을 입력하세요.'
+  if (name.length > COLUMN_TITLE_MAX) return `열 이름은 ${COLUMN_TITLE_MAX}자 이하로 입력하세요.`
+  if (columns.some((c) => c.title === name)) return '같은 이름의 열이 이미 있습니다.'
+  return null
+}
+
+/** 새 열을 완료 열 앞에 넣는다 (완료 열이 없으면 맨 끝). id는 col-1, col-2 … 중 비어 있는 것. */
+export function addColumn(columns: BoardColumn[], title: string): BoardColumn[] {
+  const problem = validateColumnTitle(columns, title)
+  if (problem) throw new BoardError(problem)
+  let n = 1
+  while (columns.some((c) => c.id === `col-${n}`)) n++
+  const column: BoardColumn = { id: `col-${n}`, title: title.trim() }
+  const at = columns.findIndex((c) => c.done)
+  return at === -1 ? [...columns, column] : [...columns.slice(0, at), column, ...columns.slice(at)]
 }
 
 /** 진행 중 업무 제한(WIP) 상태: 한도 없음 · 여유 · 한도 도달 · 초과 */

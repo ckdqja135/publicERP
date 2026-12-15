@@ -499,6 +499,10 @@
 .erp-field__error .erp-icon {
   margin-top: 1px;
 }
+/* display: flex가 hidden 속성을 덮어쓰지 않도록 */
+.erp-field__error[hidden] {
+  display: none;
+}
 .erp-field__hint {
   margin: 0;
   color: var(--erp-color-text-subtle);

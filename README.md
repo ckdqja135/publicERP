@@ -2,7 +2,7 @@
 
 **직접 써보고, 필요한 화면만 가져가는 React ERP 템플릿.**
 
-주문 관리, 상품·재고, 구매 요청·승인, 차트·통계 지표, 일정·간트 차트, 칸반 보드. 회사마다 비슷하게 다시 만드는 업무 화면을
+주문 관리, 상품·재고, 구매 요청·승인, 차트·통계 지표, 간트 차트, 칸반 보드. 회사마다 비슷하게 다시 만드는 업무 화면을
 브라우저에서 바로 써 보고, 마음에 드는 화면의 파일만 내 React 프로젝트로 복사해 쓰는 템플릿 모음입니다.
 
 **데모 사이트: [public-erp.vercel.app](https://public-erp.vercel.app/)** — 설치 없이 브라우저에서 모든 화면을 써 볼 수 있습니다.
@@ -23,7 +23,7 @@
   - [상품·재고 템플릿](#상품재고-템플릿)
   - [구매 요청·승인 템플릿](#구매-요청승인-템플릿)
   - [차트·통계 지표 템플릿](#차트통계-지표-템플릿)
-  - [일정·간트 차트 템플릿](#일정간트-차트-템플릿)
+  - [간트 차트 템플릿](#간트-차트-템플릿)
   - [칸반 보드 템플릿](#칸반-보드-템플릿)
 - [데이터 모양](#데이터-모양)
 - [업무 규칙](#업무-규칙)
@@ -56,8 +56,8 @@
 | ![주문 목록](docs/images/orders.png) | ![재고 목록과 품목 패널](docs/images/inventory.png) |
 | **구매 요청·승인 — 결재와 처리 이력** | **코드 가져가기 — 복사할 파일과 사용법** |
 | ![구매 요청 상세](docs/images/purchase-detail.png) | ![코드 가져가기 안내](docs/images/code-guide.png) |
-| **차트·통계 지표 — 판매 실적 리포트** | **일정·간트 차트 — 타임라인과 작업 패널** |
-| ![판매 실적 리포트](docs/images/reports.png) | ![프로젝트 일정 간트 차트](docs/images/schedule.png) |
+| **차트·통계 지표 — 판매 실적 리포트** | **간트 차트 — 타임라인과 작업 패널** |
+| ![판매 실적 리포트](docs/images/reports.png) | ![간트 차트](docs/images/schedule.png) |
 | **칸반 보드 — 상태별 열과 끌어서 옮기기** | **칸반 보드 — 카드 상세 서랍** |
 | ![칸반 보드](docs/images/board.png) | ![칸반 보드 카드 상세](docs/images/board-card.png) |
 
@@ -117,8 +117,8 @@ npm run dev
 | 상품·재고 | `#/demo/inventory` · `#/demo/inventory/:sku` | SKU·상품명·위치 검색, 구역·분류 필터, 재고 수준별 건수 / 입고·출고 등록과 이력 |
 | 구매 요청·승인 | `#/demo/purchases` · `/new` · `/:id` · `/:id/edit` | 목록 / 등록·수정 폼 / 승인 요청 → 승인 또는 반려 → 다시 작성, 처리 이력 |
 | 판매 실적 | `#/demo/reports` | 기간(7일·30일·13주·12개월) 필터, 지표 4개와 이전 기간 대비, 매출 추이, 채널 비중·채널별 매출, 목표 달성률, 분류별 매출, 요일·시간대 히트맵 |
-| 프로젝트 일정 | `#/demo/schedule` · `#/demo/schedule/:taskId` | 묶음별 작업 목록과 타임라인(일·주·월), 막대 끌어서 일정 변경, 선행 작업 화살표, 작업 상세 패널(추가·수정·삭제) |
-| 칸반 보드 | `#/demo/board` · `#/demo/board/:cardId` | 상태별 열(WIP 한도), 카드 끌어서 옮기기(마우스·터치·키보드), 담당자·우선순위별 줄, 검색·담당자·꼬리표 필터, 빠른 추가, 카드 상세 서랍(검수자·시작일, 추가·수정·삭제) |
+| 간트 차트 | `#/demo/schedule` · `#/demo/schedule/:taskId` | 묶음별 작업 목록과 타임라인(일·주·월), 막대 끌어서 일정 변경, 선행 작업 화살표, 작업 상세 패널(추가·수정·삭제) |
+| 칸반 보드 | `#/demo/board` · `#/demo/board/:cardId` | 상태별 열(WIP 한도), 카드 끌어서 옮기기(마우스·터치·키보드), 담당자·우선순위별 줄, 검색·담당자·꼬리표 필터, 빠른 추가, 열 추가, 카드 상세 서랍(검수자·시작일, 새 꼬리표 만들기, 추가·수정·삭제) |
 
 템플릿 상세 주소의 `:id`는 `orders`, `inventory`, `purchases`, `charts`, `schedule`, `kanban` 중 하나입니다.
 
@@ -129,7 +129,7 @@ npm run dev
 - 일정 목업에는 지연된 작업 1개, 선행 작업보다 먼저 시작하는 작업 1개, 날짜를 정하지 않은 작업 2개를 일부러 넣었습니다.
 - 보드 목업에는 기한이 지난 카드 1장과 오늘까지인 카드 1장을 넣었고, 진행 중·검토 중 열은 WIP 한도에 꽉 차 있어 카드를 하나 더 옮기면 초과 경고가 나옵니다.
 - 무언가를 바꾸면 브라우저 localStorage(`modu-erp:demo-data:v1`)에 저장되고 새로고침해도 유지됩니다. 서버로는 아무것도 보내지 않습니다.
-- 갤러리 첫 화면에서 고른 다크/라이트 테마는 `modu-erp:gallery-theme`에 따로 저장됩니다. 고른 적이 없으면 운영체제의 다크 모드 설정을 따릅니다. 테마는 갤러리 첫 화면과 모든 데모 화면(대시보드, 주문, 상품·재고, 구매 요청, 판매 실적, 프로젝트 일정, 칸반 보드)에 적용되고, 템플릿 상세(코드 가져가기) 화면은 라이트로 보입니다.
+- 갤러리 첫 화면에서 고른 다크/라이트 테마는 `modu-erp:gallery-theme`에 따로 저장됩니다. 고른 적이 없으면 운영체제의 다크 모드 설정을 따릅니다. 테마는 갤러리 첫 화면과 모든 데모 화면(대시보드, 주문, 상품·재고, 구매 요청, 판매 실적, 간트 차트, 칸반 보드)에 적용되고, 템플릿 상세(코드 가져가기) 화면은 라이트로 보입니다.
 - 대시보드의 매출 추이·채널별 주문·최근 입출고·최근 활동은 데모 데이터에서 바로 계산합니다. 부서별 구매 예산의 예산 금액만 데모용으로 정한 값(`src/gallery/dashboardStats.ts`)이고, 집행액은 최근 30일 안에 승인된 구매 요청 금액입니다.
 - 바꾼 내용은 관련 화면에 바로 반영됩니다. 예를 들어 주문 상태를 바꾸면 목록의 상태별 건수와 대시보드 숫자가 함께 바뀝니다.
 - 상단의 **데모 데이터 초기화**를 누르면 저장된 데이터를 지우고 처음 목업 상태로 돌아갑니다.
@@ -453,7 +453,7 @@ src/erp/ui-kit/ui-kit.css
 
 `LineChart`·`BarChart`는 `labels`(x축 라벨), `series`(`{ name, values, color }[]`), `formatValue`, `summary`(스크린리더용 한 줄 요약)를 받습니다.
 
-### 일정·간트 차트 템플릿
+### 간트 차트 템플릿
 
 왼쪽 작업 목록과 오른쪽 타임라인 막대를 함께 보는 일정 화면입니다. Notion·Jira의 타임라인 보기처럼 작업을 묶음으로 접고 펼치며, 막대를 끌어 일정을 바꾸고, 작업을 누르면 오른쪽 상세 패널에서 고칩니다.
 
@@ -507,7 +507,7 @@ src/erp/ui-kit/ui-kit.css
 | `today` | `string` | 기준일 `'YYYY-MM-DD'` (오늘 선, 지연 판정). 기본값 오늘 |
 | `loading`, `error`, `onRetry` | | 불러오기 상태 |
 | `initialView`, `onViewChange` | `ScheduleView` | 검색·담당자·상태 필터와 보기 단위(일·주·월)를 바깥에 보관할 때 |
-| `title` | `string` | 화면 제목 (기본값 '프로젝트 일정') |
+| `title` | `string` | 화면 제목 (기본값 '간트 차트') |
 
 ### 칸반 보드 템플릿
 
@@ -520,6 +520,8 @@ src/erp/ui-kit/ui-kit.css
 - 열마다 진행 중 업무 제한(WIP)을 둘 수 있습니다. 한도에 닿으면 열 머리가 노랗게, 넘으면 빨간 띠·경고 아이콘·안내로 알립니다(옮기기는 막지 않음).
 - 카드에는 번호, 우선순위 아이콘(긴급·높음·보통·낮음), 꼬리표, 기한(지남·오늘까지·D-3 이내 표시), 담당자 얼굴이 보입니다. 완료 열의 카드는 기한을 따지지 않습니다.
 - 카드 상세 서랍에서 담당자와 함께 검수자(담당자와 다른 사람)와 시작일을 정합니다. 검수자·시작일은 보드의 카드에는 보이지 않고 상세에서만 보입니다.
+- 꼬리표는 상세 서랍에서 고르거나, 이름(20자 이내)을 적어 새로 만듭니다. 새 꼬리표는 저장하면 카드와 꼬리표 필터에 나타납니다.
+- 열 머리 오른쪽 끝의 + 로 열을 추가합니다. 새 열은 완료 열 앞에 들어가고, 이름은 20자 이내이며 같은 이름은 쓸 수 없습니다(`onCreateColumn`을 넘길 때만 보임).
 - 열 아래 '카드 추가'에 제목만 적고 Enter를 누르면 바로 만들어지고 입력란이 남아 이어서 추가할 수 있습니다.
 - 저장(콜백)이 실패하면 카드가 원래 자리로 돌아가고 오류가 나옵니다. 상세 서랍은 폭 720px 이하에서 아래에서 올라오는 시트로 열립니다.
 - 예제: `examples/kanban/App.tsx` (상태를 `useState`로 들고 `addCard`·`updateCard`·`moveCard`·`removeCard`로 반영)
@@ -562,7 +564,8 @@ src/erp/ui-kit/ui-kit.css
 | `onUpdateCard` | `(id, changes: Partial<CardDraft>) => void \| Promise<void>` | 카드 내용 수정. 상세 서랍은 모든 항목을 넘기고, 비운 항목(담당자·검수자·시작일·설명)은 `undefined`로 넘김 |
 | `onMoveCard` | `(id, move: CardMove) => void \| Promise<void>` | 끌어서 옮기기. `move` = `{ status, beforeId, patch? }`: `beforeId` 카드 앞(`null`이면 열 맨 끝)에 넣고, 줄을 옮겼으면 `patch`에 담당자·우선순위가 담김 |
 | `onDeleteCard` | `(id) => void \| Promise<void>` | 삭제. 없으면 삭제 버튼을 숨김 |
-| `labels`, `assignees` | `string[]` | 꼬리표 순서(색 순서)와 담당자·검수자 선택지. 없으면 카드에서 모음 |
+| `onCreateColumn` | `(title: string) => void \| Promise<void>` | 열 추가. 새 열을 넣은 `columns`를 다시 넘기면 됨(`addColumn` 사용 가능). 없으면 + 버튼을 숨김 |
+| `labels`, `assignees` | `string[]` | 꼬리표 순서(색 순서)와 담당자·검수자 선택지. 카드에만 있는 꼬리표는 뒤에 붙고, 담당자를 안 넘기면 카드에서 모음 |
 | `today` | `string` | 기준일 `'YYYY-MM-DD'` (기한 판정). 기본값 오늘 |
 | `loading`, `error`, `onRetry` | | 불러오기 상태 |
 | `initialView`, `onViewChange` | `BoardView` | 검색·담당자·꼬리표 필터와 줄 나누기를 바깥에 보관할 때 |
@@ -722,13 +725,14 @@ src/erp/ui-kit/ui-kit.css
 
 ### 칸반 보드 (`templates/kanban/board.ts`)
 
-- 검증: 제목(100자 이내) 필수, 있는 열만, 시작일·기한은 올바른 날짜 또는 비움, 기한은 시작일과 같거나 뒤, 검수자는 담당자와 다른 사람. 줄을 옮겨 담당자가 바뀔 때도 같은 검증을 거칩니다.
+- 검증: 제목(100자 이내) 필수, 있는 열만, 꼬리표는 20자 이내, 시작일·기한은 올바른 날짜 또는 비움, 기한은 시작일과 같거나 뒤, 검수자는 담당자와 다른 사람. 줄을 옮겨 담당자가 바뀔 때도 같은 검증을 거칩니다.
 - 옮기기: `beforeId` 카드 앞에 넣고(없거나 그 열에 없으면 맨 끝), 옮긴 열과 원래 열의 순서를 0부터 빈틈 없이 다시 매깁니다. 제자리 놓기는 저장하지 않습니다(`isSameMove`).
 - 새 카드는 열 맨 끝에 들어가고, 상세에서 상태(열)를 바꾸면 새 열 맨 끝으로 갑니다.
 - 검색·필터로 일부만 보일 때 놓은 자리는 `resolveBeforeId`로 전체 순서의 자리로 바꿉니다(보이는 카드 바로 뒤).
 - WIP 상태: 한도 없음 · 여유 · 도달(= 한도) · 초과(> 한도). 기한 상태: 지남 · 오늘까지 · 임박(3일 이내) · 여유
 - 카드 번호는 `OPS-NNN` 형식입니다(`nextCardId`). 서버가 번호를 정한다면 쓰지 않아도 됩니다.
-- 함수: `validateCardDraft(draft, columns)`, `addCard`, `updateCard`, `moveCard`, `removeCard`, `isSameMove`, `resolveBeforeId`, `wipState`, `dueState`, `boardLanes`, `matchesCard`
+- 열 추가: 완료 열(`done: true`) 앞에 넣고 id는 `col-1`, `col-2` …로 정합니다. 이름은 20자 이내, 같은 이름은 막습니다(`validateColumnTitle`).
+- 함수: `validateCardDraft(draft, columns)`, `addCard`, `updateCard`, `moveCard`, `removeCard`, `addColumn`, `validateColumnTitle`, `isSameMove`, `resolveBeforeId`, `wipState`, `dueState`, `boardLanes`, `matchesCard`
 
 ## 실제 API에 연결하려면
 
@@ -744,7 +748,7 @@ src/erp/ui-kit/ui-kit.css
 | `PurchaseDetailPage` | `request` | `onAction(id, action)`, `onEdit(id)` |
 | `ReportPage` | `records`, `monthlyTargets` | `onPeriodChange(period)` (보관용) |
 | `SchedulePage` | `tasks`, `selectedTaskId` | `onSelectTask(id)`, `onCreateTask(draft)`, `onUpdateTask(id, changes)`, `onDeleteTask(id)` |
-| `KanbanPage` | `cards`, `columns`, `selectedCardId` | `onSelectCard(id)`, `onCreateCard(draft)`, `onUpdateCard(id, changes)`, `onMoveCard(id, move)`, `onDeleteCard(id)` |
+| `KanbanPage` | `cards`, `columns`, `selectedCardId` | `onSelectCard(id)`, `onCreateCard(draft)`, `onUpdateCard(id, changes)`, `onMoveCard(id, move)`, `onDeleteCard(id)`, `onCreateColumn(title)` |
 
 - 변경 콜백이 Promise를 돌려주면 끝날 때까지 버튼이 잠기고, 예외를 던지면 그 메시지가 화면에 오류로 나옵니다. API 호출을 그대로 `await`하면 됩니다.
 - 화면은 검증을 통과한 값만 콜백으로 보냅니다. 그래도 **화면의 검증은 서버 검증을 대신하지 않습니다.** 위 [업무 규칙](#업무-규칙) 함수를 서버에서도 쓰거나 같은 규칙을 구현하세요.

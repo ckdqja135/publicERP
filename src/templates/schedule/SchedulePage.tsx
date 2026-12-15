@@ -84,7 +84,7 @@ export function SchedulePage({
   onRetry,
   initialView,
   onViewChange,
-  title = '프로젝트 일정',
+  title = '간트 차트',
 }: SchedulePageProps) {
   const [view, setView] = useState<ScheduleView>(() => ({ ...defaultScheduleView, ...initialView }))
   const [fallbackToday] = useState(() => toDateKey(new Date()))

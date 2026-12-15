@@ -8,6 +8,8 @@
   --kb-col-bg: var(--erp-color-surface-muted);
   --kb-col-min: 272px;
   --kb-col-collapsed: 52px;
+  --kb-col-add: 44px;
+  --kb-col-add-open: 240px;
   --kb-hue-0: #8b909a;
   --kb-hue-1: #257de0;
   --kb-hue-2: #f47230;
@@ -135,6 +137,40 @@
   padding: 0 6px 0 12px;
   border-top: 3px solid transparent;
   border-radius: 10px 10px 0 0;
+  background: var(--kb-col-bg);
+}
+/* 열 추가: 열 머리 오른쪽 끝 */
+.kb-col-add {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+.kb-col-add__open {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 48px;
+  border: 1px dashed var(--erp-color-border-strong);
+  border-radius: 10px;
+  background: none;
+  color: var(--erp-color-text-subtle);
+  cursor: pointer;
+}
+.kb-col-add__open:hover {
+  background: var(--kb-col-bg);
+  color: var(--erp-color-text);
+}
+.kb-col-add__open:focus-visible {
+  outline: 2px solid var(--erp-color-focus);
+  outline-offset: 2px;
+}
+.kb-col-add__form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 6px;
+  border-radius: 10px;
   background: var(--kb-col-bg);
 }
 .kb-col-head__title {
@@ -616,6 +652,17 @@
   margin: 0;
   accent-color: var(--kb-accent);
 }
+.kb-label-new {
+  display: flex;
+  gap: 6px;
+  margin-top: var(--erp-space-2);
+}
+.kb-label-new__input {
+  flex: 1;
+  min-width: 0;
+  max-width: 240px;
+  min-height: var(--erp-control-height-sm);
+}
 .kb-panel__meta {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -650,6 +697,9 @@
   }
   .kb-col-head {
     scroll-snap-align: start;
+  }
+  .kb-col-add {
+    scroll-snap-align: end;
   }
   /* 줄 나누기 버튼은 이름 아래 한 줄을 다 쓴다 */
   .kb-viewbar .erp-segmented {

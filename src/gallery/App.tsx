@@ -115,7 +115,7 @@ export function App({ store }: { store: DemoStore }) {
         { label: '상품·재고', href: paths.inventory(), icon: 'box', current: route.name === 'inventory' },
         { label: '구매 요청·승인', href: paths.purchases(), icon: 'file', current: route.name.startsWith('purchase') },
         { label: '판매 실적', href: paths.reports(), icon: 'barChart', current: route.name === 'reports' },
-        { label: '프로젝트 일정', href: paths.schedule(), icon: 'timeline', current: route.name === 'schedule' },
+        { label: '간트 차트', href: paths.schedule(), icon: 'timeline', current: route.name === 'schedule' },
         { label: '칸반 보드', href: paths.board(), icon: 'kanban', current: route.name === 'board' },
       ],
     },
@@ -268,7 +268,7 @@ export function App({ store }: { store: DemoStore }) {
     case 'schedule':
       breadcrumb = [
         demoRoot,
-        ...(route.taskId ? [{ label: '프로젝트 일정', href: paths.schedule() }, { label: route.taskId }] : [{ label: '프로젝트 일정' }]),
+        ...(route.taskId ? [{ label: '간트 차트', href: paths.schedule() }, { label: route.taskId }] : [{ label: '간트 차트' }]),
       ]
       content = (
         <SchedulePage
@@ -295,6 +295,7 @@ export function App({ store }: { store: DemoStore }) {
         <KanbanPage
           {...load}
           cards={data.cards}
+          columns={data.boardColumns}
           labels={mockBoardLabels}
           assignees={mockBoardAssignees}
           selectedCardId={route.cardId}
@@ -303,6 +304,7 @@ export function App({ store }: { store: DemoStore }) {
           onUpdateCard={(id, changes) => save(() => store.updateCard(id, changes))}
           onMoveCard={(id, move) => save(() => store.moveCard(id, move))}
           onDeleteCard={(id) => save(() => store.deleteCard(id))}
+          onCreateColumn={(title) => save(() => store.createColumn(title))}
           initialView={listQueries.board}
           onViewChange={remember('board')}
         />

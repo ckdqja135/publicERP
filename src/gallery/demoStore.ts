@@ -7,6 +7,7 @@
 import { createMockInventory } from '../templates/inventory/mockInventory'
 import {
   addCard,
+  addColumn,
   BoardError,
   defaultColumns,
   hasDraftErrors as hasCardErrors,
@@ -17,7 +18,7 @@ import {
   validateCardDraft,
 } from '../templates/kanban/board'
 import { createMockBoard } from '../templates/kanban/mockBoard'
-import type { CardDraft, CardMove, KanbanCard } from '../templates/kanban/types'
+import type { BoardColumn, CardDraft, CardMove, KanbanCard } from '../templates/kanban/types'
 import { applyStockMovement, StockMovementError } from '../templates/inventory/stock'
 import type { MovementInput, StockItem, StockMovement } from '../templates/inventory/types'
 import { createMockOrders } from '../templates/orders/mockOrders'
@@ -60,6 +61,8 @@ export interface DemoData {
   tasks: ScheduleTask[]
   /** 칸반 보드 카드 */
   cards: KanbanCard[]
+  /** 칸반 보드 열 (열 추가로 늘어난다) */
+  boardColumns: BoardColumn[]
 }
 
 export interface DemoState {
@@ -86,11 +89,12 @@ export function createSeedData(now: Date): DemoData {
     purchases: createMockPurchases(now),
     tasks: createMockSchedule(now),
     cards: createMockBoard(now),
+    boardColumns: defaultColumns,
   }
 }
 
-/** 일정 작업·보드 카드가 없던 때 저장한 값도 받는다 (읽을 때 목업으로 채운다). */
-type StoredDemoData = Omit<DemoData, 'tasks' | 'cards'> & { tasks?: ScheduleTask[]; cards?: KanbanCard[] }
+/** 일정 작업·보드 카드·보드 열이 없던 때 저장한 값도 받는다 (읽을 때 목업으로 채운다). */
+type StoredDemoData = Omit<DemoData, 'tasks' | 'cards' | 'boardColumns'> & { tasks?: ScheduleTask[]; cards?: KanbanCard[]; boardColumns?: BoardColumn[] }
 
 function isStoredDemoData(value: unknown): value is StoredDemoData {
   if (typeof value !== 'object' || value === null) return false
@@ -102,7 +106,8 @@ function isStoredDemoData(value: unknown): value is StoredDemoData {
     Array.isArray(v.stockMovements) &&
     Array.isArray(v.purchases) &&
     (v.tasks === undefined || Array.isArray(v.tasks)) &&
-    (v.cards === undefined || Array.isArray(v.cards))
+    (v.cards === undefined || Array.isArray(v.cards)) &&
+    (v.boardColumns === undefined || Array.isArray(v.boardColumns))
   )
 }
 
@@ -116,7 +121,12 @@ export function createDemoStore(storage: DemoStorage | null, options: { now?: ()
       if (raw) {
         const parsed: unknown = JSON.parse(raw)
         if (isStoredDemoData(parsed)) {
-          const data = { ...parsed, tasks: parsed.tasks ?? createMockSchedule(now()), cards: parsed.cards ?? createMockBoard(now()) }
+          const data = {
+            ...parsed,
+            tasks: parsed.tasks ?? createMockSchedule(now()),
+            cards: parsed.cards ?? createMockBoard(now()),
+            boardColumns: parsed.boardColumns ?? defaultColumns,
+          }
           return { data, modified: true, persistFailed: false }
         }
       }
@@ -226,7 +236,7 @@ export function createDemoStore(storage: DemoStorage | null, options: { now?: ()
     /** 새 카드를 그 열 맨 끝에 만들고 번호를 돌려준다. */
     createCard(draft: CardDraft): string {
       const cards = state.data.cards
-      if (hasCardErrors(validateCardDraft(draft, defaultColumns))) throw new BoardError('입력 내용을 확인해 주세요.')
+      if (hasCardErrors(validateCardDraft(draft, state.data.boardColumns))) throw new BoardError('입력 내용을 확인해 주세요.')
       const id = nextCardId(cards)
       commit({ ...state.data, cards: addCard(cards, draft, { id, at: now().toISOString() }) })
       return id
@@ -235,19 +245,24 @@ export function createDemoStore(storage: DemoStorage | null, options: { now?: ()
     updateCard(id: string, changes: Partial<CardDraft>) {
       const next = updateCard(state.data.cards, id, changes, { at: now().toISOString() })
       const card = next.find((c) => c.id === id)
-      if (card && hasCardErrors(validateCardDraft(card, defaultColumns))) throw new BoardError('입력 내용을 확인해 주세요.')
+      if (card && hasCardErrors(validateCardDraft(card, state.data.boardColumns))) throw new BoardError('입력 내용을 확인해 주세요.')
       commit({ ...state.data, cards: next })
     },
 
     /** 끌어서 옮기기: 열(상태)·순서, 줄로 나눠 볼 때는 담당자·우선순위도 바뀐다. */
     moveCard(id: string, move: CardMove) {
-      if (!defaultColumns.some((c) => c.id === move.status)) throw new BoardError('없는 열입니다.')
+      if (!state.data.boardColumns.some((c) => c.id === move.status)) throw new BoardError('없는 열입니다.')
       const next = moveCard(state.data.cards, id, move, { at: now().toISOString() })
       // 담당자 줄에 놓아 담당자가 검수자와 같아지는 경우처럼 규칙에 어긋나면 저장하지 않는다.
       const card = next.find((c) => c.id === id)
-      const problem = card ? Object.values(validateCardDraft(card, defaultColumns))[0] : undefined
+      const problem = card ? Object.values(validateCardDraft(card, state.data.boardColumns))[0] : undefined
       if (problem) throw new BoardError(problem)
       commit({ ...state.data, cards: next })
+    },
+
+    /** 칸반 보드에 열을 추가한다 (완료 열 앞). */
+    createColumn(title: string) {
+      commit({ ...state.data, boardColumns: addColumn(state.data.boardColumns, title) })
     },
 
     deleteCard(id: string) {

@@ -157,13 +157,14 @@ describe('데모 저장소', () => {
   })
 
   it('일정·보드가 없던 때 저장한 값은 그대로 두고 일정·보드만 목업으로 채운다', () => {
-    const { tasks: _tasks, cards: _cards, ...before } = createSeedData(fixedNow())
+    const { tasks: _tasks, cards: _cards, boardColumns: _columns, ...before } = createSeedData(fixedNow())
     const saved = { ...before, orders: before.orders.slice(0, 3) }
     const store = createDemoStore(memoryStorage({ [DEMO_STORAGE_KEY]: JSON.stringify(saved) }), { now: fixedNow })
     expect(store.getState().modified).toBe(true)
     expect(store.getState().data.orders).toHaveLength(3)
     expect(store.getState().data.tasks).toEqual(createSeedData(fixedNow()).tasks)
     expect(store.getState().data.cards).toEqual(createSeedData(fixedNow()).cards)
+    expect(store.getState().data.boardColumns).toEqual(createSeedData(fixedNow()).boardColumns)
   })
 
   it('칸반 보드: 카드 추가 → 옮기기 → 수정 → 삭제가 저장되고 복원된다', () => {
@@ -182,6 +183,19 @@ describe('데모 저장소', () => {
     expect(reloaded.getState().data.cards.find((c) => c.id === id)).toMatchObject({ title: '창고 동선 점검 (2차)', status: 'review', order: 0 })
     reloaded.deleteCard(id)
     expect(reloaded.getState().data.cards.some((c) => c.id === id)).toBe(false)
+  })
+
+  it('칸반 보드: 추가한 열은 저장되고 그 열로 카드를 옮길 수 있다', () => {
+    const storage = memoryStorage()
+    const store = createDemoStore(storage, { now: fixedNow })
+    expect(() => store.moveCard('OPS-118', { status: 'col-1', beforeId: null })).toThrow('없는 열입니다.')
+    store.createColumn('보류')
+    store.moveCard('OPS-118', { status: 'col-1', beforeId: null })
+    expect(() => store.createColumn('보류')).toThrow('같은 이름')
+
+    const reloaded = createDemoStore(storage, { now: fixedNow })
+    expect(reloaded.getState().data.boardColumns.map((c) => c.title)).toEqual(['할 일', '진행 중', '검토 중', '보류', '완료'])
+    expect(reloaded.getState().data.cards.find((c) => c.id === 'OPS-118')?.status).toBe('col-1')
   })
 
   it('잘못된 카드 변경(빈 제목, 없는 열, 담당자와 같은 검수자, 없는 카드)은 저장하지 않는다', () => {

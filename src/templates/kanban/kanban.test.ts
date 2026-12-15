@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   addCard,
+  addColumn,
   boardLanes,
   columnCards,
   defaultColumns,
@@ -15,6 +16,7 @@ import {
   resolveBeforeId,
   updateCard,
   validateCardDraft,
+  validateColumnTitle,
   wipState,
 } from './board'
 import { createMockBoard } from './mockBoard'
@@ -146,6 +148,12 @@ describe('카드 추가·수정·삭제', () => {
     expect(validateCardDraft({ ...ok, title: 'ㄱ'.repeat(101) }, defaultColumns).title).toContain('100자')
   })
 
+  it('validateCardDraft: 꼬리표는 20자 이하', () => {
+    const ok: CardDraft = { title: '제목', status: 'todo', priority: 'low', labels: ['ㄱ'.repeat(20)], due: null }
+    expect(hasDraftErrors(validateCardDraft(ok, defaultColumns))).toBe(false)
+    expect(validateCardDraft({ ...ok, labels: ['ㄱ'.repeat(21)] }, defaultColumns).labels).toContain('20자')
+  })
+
   it('validateCardDraft: 검수자는 담당자와 달라야 한다', () => {
     const ok: CardDraft = { title: '제목', status: 'todo', priority: 'low', labels: [], due: null, assignee: '김', reviewer: '이' }
     expect(hasDraftErrors(validateCardDraft(ok, defaultColumns))).toBe(false)
@@ -238,5 +246,24 @@ describe('createMockBoard', () => {
     for (const column of defaultColumns.filter((c) => c.wipLimit)) {
       expect(wipState(columnCards(cards, column.id).length, column.wipLimit)).toBe('full')
     }
+  })
+})
+
+describe('열 추가', () => {
+  it('addColumn: 완료 열 앞에 col-N id로 넣고, 완료 열이 없으면 맨 끝에 넣는다', () => {
+    const once = addColumn(defaultColumns, '  보류 ')
+    expect(once.map((c) => c.id)).toEqual(['todo', 'in_progress', 'review', 'col-1', 'done'])
+    expect(once[3]).toEqual({ id: 'col-1', title: '보류' })
+    expect(addColumn(once, '배포 대기').find((c) => c.title === '배포 대기')?.id).toBe('col-2')
+    expect(addColumn([{ id: 'a', title: 'A' }], 'B').map((c) => c.title)).toEqual(['A', 'B'])
+    expect(defaultColumns).toHaveLength(4)
+  })
+
+  it('validateColumnTitle: 빈 이름, 20자 초과, 같은 이름은 막는다', () => {
+    expect(validateColumnTitle(defaultColumns, '보류')).toBeNull()
+    expect(validateColumnTitle(defaultColumns, '  ')).toContain('입력')
+    expect(validateColumnTitle(defaultColumns, 'ㄱ'.repeat(21))).toContain('20자')
+    expect(validateColumnTitle(defaultColumns, ' 완료 ')).toContain('같은 이름')
+    expect(() => addColumn(defaultColumns, '완료')).toThrow('같은 이름')
   })
 })

@@ -8,6 +8,7 @@ import {
   cardPriorities,
   dueState,
   hasDraftErrors,
+  LABEL_MAX,
   normalizeDraft,
   priorityMeta,
   TITLE_MAX,
@@ -54,6 +55,9 @@ export function CardPanel({ card, initial, columns, assignees, labels, today, on
   const [busy, setBusy] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [newLabel, setNewLabel] = useState('')
+  // 이 서랍에서 만든 꼬리표: 체크를 풀어도 닫기 전까지는 선택지에 남긴다.
+  const [createdLabels, setCreatedLabels] = useState<string[]>([])
   const formRef = useRef<HTMLFormElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const headingId = useId()
@@ -100,8 +104,17 @@ export function CardPanel({ card, initial, columns, assignees, labels, today, on
     }
   }
 
-  // 고를 수 있는 꼬리표·사람: 정한 목록 + 이 카드에만 있는 것
-  const labelOptions = [...new Set([...labels, ...draft.labels])]
+  /** 새 꼬리표를 만들어 이 카드에 붙인다. 이미 있는 이름이면 그 꼬리표를 고른다. */
+  function addLabel() {
+    const name = newLabel.trim()
+    if (!name) return
+    setCreatedLabels((prev) => (prev.includes(name) ? prev : [...prev, name]))
+    if (!draft.labels.includes(name)) set({ labels: [...draft.labels, name] })
+    setNewLabel('')
+  }
+
+  // 고를 수 있는 꼬리표·사람: 정한 목록 + 이 카드에만 있는 것. 꼬리표 색은 이 순서를 따른다.
+  const labelOptions = [...new Set([...labels, ...createdLabels, ...draft.labels])]
   const people = [...new Set([...assignees, draft.assignee, draft.reviewer])].filter((p): p is string => Boolean(p))
   const peopleOptions = [{ value: '', label: '미지정' }, ...people.map((p) => ({ value: p, label: p }))]
 
@@ -186,30 +199,46 @@ export function CardPanel({ card, initial, columns, assignees, labels, today, on
             />
           </div>
 
-          {labelOptions.length > 0 && (
-            <fieldset className="kb-panel__fieldset">
-              <legend>꼬리표</legend>
-              <div className="kb-panel__labels">
-                {labelOptions.map((l) => {
-                  const i = labels.indexOf(l)
-                  return (
-                    <label
-                      key={l}
-                      className="kb-label-check"
-                      style={{ '--kb-c': `var(--kb-hue-${i === -1 ? 0 : (i % 6) + 1})` } as CSSProperties}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={draft.labels.includes(l)}
-                        onChange={(e) => set({ labels: e.target.checked ? [...draft.labels, l] : draft.labels.filter((x) => x !== l) })}
-                      />
-                      {l}
-                    </label>
-                  )
-                })}
-              </div>
-            </fieldset>
-          )}
+          <fieldset className="kb-panel__fieldset">
+            <legend>꼬리표</legend>
+            <div className="kb-panel__labels">
+              {labelOptions.map((l, i) => (
+                <label key={l} className="kb-label-check" style={{ '--kb-c': `var(--kb-hue-${(i % 6) + 1})` } as CSSProperties}>
+                  <input
+                    type="checkbox"
+                    checked={draft.labels.includes(l)}
+                    onChange={(e) => set({ labels: e.target.checked ? [...draft.labels, l] : draft.labels.filter((x) => x !== l) })}
+                  />
+                  {l}
+                </label>
+              ))}
+            </div>
+            <div className="kb-label-new">
+              <input
+                className="erp-input kb-label-new__input"
+                aria-label="새 꼬리표 이름"
+                placeholder="새 꼬리표 이름"
+                value={newLabel}
+                maxLength={LABEL_MAX}
+                autoComplete="off"
+                onChange={(e) => setNewLabel(e.target.value)}
+                onKeyDown={(e) => {
+                  // 서랍 전체가 저장되지 않도록 Enter는 여기서 막는다. 한글 조합 중 Enter는 글자 확정이므로 건너뛴다.
+                  if (e.key !== 'Enter') return
+                  e.preventDefault()
+                  if (!e.nativeEvent.isComposing) addLabel()
+                }}
+              />
+              <Button size="sm" icon="plus" disabled={!newLabel.trim()} onClick={addLabel}>
+                꼬리표 추가
+              </Button>
+            </div>
+            {errors.labels && (
+              <p className="erp-field__error" role="alert">
+                {errors.labels}
+              </p>
+            )}
+          </fieldset>
 
           <TextareaField
             label="설명"

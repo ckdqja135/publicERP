@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import './erp/ui-kit/ui-kit.css'
 import './erp/templates/kanban/kanban.css'
-import { addCard, moveCard, nextCardId, removeCard, updateCard } from './erp/templates/kanban/board'
+import { addCard, addColumn, defaultColumns, moveCard, nextCardId, removeCard, updateCard } from './erp/templates/kanban/board'
 import { KanbanPage } from './erp/templates/kanban/KanbanPage'
 import type { CardDraft, CardMove, KanbanCard } from './erp/templates/kanban/types'
 
@@ -19,6 +19,8 @@ const initialCards: KanbanCard[] = [
 
 export default function App() {
   const [cards, setCards] = useState(initialCards)
+  // 열도 상태로 들고 있다가 열 머리의 + 로 추가하면 addColumn으로 늘린다 (완료 열 앞에 들어간다).
+  const [columns, setColumns] = useState(defaultColumns)
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
   // 실제 API를 쓴다면 아래 함수에서 서버에 저장하고, 응답으로 받은 카드로 상태를 바꾼다.
@@ -41,6 +43,7 @@ export default function App() {
   return (
     <KanbanPage
       cards={cards}
+      columns={columns}
       labels={['구매', '재고', '정산', '시스템']}
       selectedCardId={selectedId}
       onSelectCard={setSelectedId}
@@ -48,6 +51,7 @@ export default function App() {
       onUpdateCard={update}
       onMoveCard={move}
       onDeleteCard={remove}
+      onCreateColumn={(title) => setColumns((prev) => addColumn(prev, title))}
     />
   )
 }
