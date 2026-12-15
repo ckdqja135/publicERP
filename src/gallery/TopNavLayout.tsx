@@ -25,19 +25,19 @@ function saveTheme(theme: Theme) {
 }
 
 interface TopNavLayoutProps {
-  /** 상단 메뉴. 사이드바와 같은 항목·건수를 쓴다. */
+  /** 상단 메뉴 */
   navItems: NavItem[]
   mainRef: RefObject<HTMLElement | null>
-  /** home: 갤러리 첫 화면. demo: 데모 대시보드 (본문의 업무 컴포넌트도 테마 색을 따른다). */
+  /** home: 갤러리 첫 화면. demo: 데모·템플릿 상세 화면 (본문의 ui-kit 컴포넌트도 테마 색을 따른다). */
   variant: 'home' | 'demo'
-  /** 상단 메뉴 아래 줄 (데모의 위치 표시와 데모 조작) */
+  /** 상단 메뉴 아래 줄 (위치 표시와 데모 조작) */
   bar?: ReactNode
   children: ReactNode
 }
 
 /**
- * 사이드바 대신 상단 메뉴와 다크/라이트 테마를 쓰는 화면의 틀 (갤러리 첫 화면, 데모 화면).
- * 두 화면 사이를 오가도 이 컴포넌트가 그대로 남아 있어 테마가 유지된다.
+ * 상단 메뉴와 다크/라이트 테마를 쓰는 갤러리의 화면 틀 (갤러리 첫 화면, 템플릿 상세, 데모 화면).
+ * 화면 사이를 오가도 이 컴포넌트가 그대로 남아 있어 테마가 유지된다.
  */
 export function TopNavLayout({ navItems, mainRef, variant, bar, children }: TopNavLayoutProps) {
   const [theme, setTheme] = useState(readTheme)

@@ -8,6 +8,7 @@ import {
   addColumn,
   defaultColumns,
   moveCard,
+  moveColumn,
   nextCardId,
   removeCard,
   removeColumn,
@@ -31,6 +32,7 @@ export default function App() {
   const [cards, setCards] = useState(initialCards)
   // 열도 상태로 들고 있다가 열 머리의 + 로 추가하면 addColumn으로 늘린다 (완료 열 앞에 들어간다).
   // 연필 버튼으로 이름을 바꾸거나 지울 수 있다. 지우는 열의 카드는 고른 열(moveTo)로 옮긴다.
+  // 열 머리를 끌면(또는 손잡이에서 Space와 ←→) 열 순서가 바뀐다.
   const [columns, setColumns] = useState(defaultColumns)
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
@@ -70,6 +72,7 @@ export default function App() {
       onCreateColumn={(title) => setColumns((prev) => addColumn(prev, title))}
       onRenameColumn={(id, title) => setColumns((prev) => renameColumn(prev, id, title))}
       onDeleteColumn={deleteColumn}
+      onMoveColumn={(id, index) => setColumns((prev) => moveColumn(prev, id, index))}
     />
   )
 }

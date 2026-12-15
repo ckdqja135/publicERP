@@ -9,55 +9,6 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-.gal-brand {
-  display: flex;
-  align-items: center;
-  gap: var(--erp-space-3);
-  color: var(--erp-color-sidebar-text-strong);
-  text-decoration: none;
-  line-height: 1.25;
-}
-.gal-brand:focus-visible {
-  outline: 2px solid var(--erp-color-focus);
-  outline-offset: 2px;
-  border-radius: var(--erp-radius-sm);
-}
-.gal-brand strong {
-  font-size: var(--erp-text-lg);
-}
-.gal-brand__mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--erp-radius-lg);
-  background: var(--erp-color-text);
-  color: var(--erp-color-text-inverse);
-  font-size: var(--erp-text-lg);
-  font-weight: 800;
-}
-.gal-brand__sub {
-  display: block;
-  margin-top: 2px;
-  font-size: var(--erp-text-xs);
-  color: var(--erp-color-text-muted);
-}
-.gal-sidebar-note {
-  display: flex;
-  gap: 10px;
-  margin: 0;
-  padding: 14px;
-  border-radius: var(--erp-radius-lg);
-  background: var(--erp-color-bg);
-  color: var(--erp-color-text-muted);
-  line-height: 1.55;
-  word-break: keep-all;
-}
-.gal-sidebar-note .erp-icon {
-  margin-top: 1px;
-}
 .gal-sim {
   display: inline-flex;
   align-items: center;
@@ -1317,6 +1268,17 @@ body {
 }
 .gal-type {
   color: #6430b5;
+}
+/* 다크 테마: 타입 글자는 밝은 보라로, 코드 블록은 패널보다 한 단계 어두운 바탕에 테두리를 둔다 */
+.gal-landing--demo[data-theme='dark'] .gal-type {
+  color: #b6a4ff;
+}
+.gal-landing--demo[data-theme='dark'] .gal-inline-code,
+.gal-landing--demo[data-theme='dark'] .gal-code__pre {
+  background: var(--erp-color-bg);
+}
+.gal-landing--demo[data-theme='dark'] .gal-inline-code {
+  border: 1px solid var(--erp-color-border);
 }
 @media (max-width: 1100px) {
   .gal-guide__row,

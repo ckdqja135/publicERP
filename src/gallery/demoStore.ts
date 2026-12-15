@@ -12,6 +12,7 @@ import {
   defaultColumns,
   hasDraftErrors as hasCardErrors,
   moveCard,
+  moveColumn,
   nextCardId,
   removeCard,
   removeColumn,
@@ -269,6 +270,11 @@ export function createDemoStore(storage: DemoStorage | null, options: { now?: ()
 
     renameColumn(id: string, title: string) {
       commit({ ...state.data, boardColumns: renameColumn(state.data.boardColumns, id, title) })
+    },
+
+    /** 열을 index번째 자리(0이 맨 왼쪽)로 옮긴다. */
+    moveColumn(id: string, index: number) {
+      commit({ ...state.data, boardColumns: moveColumn(state.data.boardColumns, id, index) })
     },
 
     /** 열을 지우고, 그 열의 카드는 moveTo 열 맨 끝으로 옮긴다. */

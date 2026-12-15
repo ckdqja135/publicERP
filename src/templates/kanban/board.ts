@@ -200,6 +200,15 @@ export function renameColumn(columns: BoardColumn[], id: string, title: string):
   return columns.map((c) => (c.id === id ? { ...c, title: title.trim() } : c))
 }
 
+/** 열을 index번째 자리(0이 맨 왼쪽)로 옮긴다. 범위를 벗어난 index는 양 끝으로 맞춘다. */
+export function moveColumn(columns: BoardColumn[], id: string, index: number): BoardColumn[] {
+  const column = columns.find((c) => c.id === id)
+  if (!column) throw new BoardError('없는 열입니다.')
+  const rest = columns.filter((c) => c.id !== id)
+  const at = Math.max(0, Math.min(rest.length, index))
+  return [...rest.slice(0, at), column, ...rest.slice(at)]
+}
+
 /**
  * 열을 지운다. 그 열에 카드가 있으면 moveTo 열의 맨 끝으로 순서대로 옮긴다 (카드가 없으면 moveTo는 null이어도 된다).
  * 열이 하나뿐이면 지울 수 없다.

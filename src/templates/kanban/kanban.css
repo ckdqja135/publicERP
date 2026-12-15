@@ -139,6 +139,67 @@
   border-radius: 10px 10px 0 0;
   background: var(--kb-col-bg);
 }
+/* 열 옮기기: 열 머리를 끌거나, 손잡이에 포커스를 두고 Space·←→ */
+.kb-col-head--movable {
+  padding-left: 20px;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.kb-col-head__grip {
+  position: absolute;
+  top: 50%;
+  left: 2px;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--erp-radius-sm);
+  background: none;
+  color: var(--erp-color-text-subtle);
+  cursor: grab;
+  opacity: 0;
+  transform: translateY(-50%);
+}
+.kb-col-head:hover .kb-col-head__grip,
+.kb-col-head__grip:focus-visible,
+.kb-col-head__grip[aria-pressed='true'] {
+  opacity: 1;
+}
+.kb-col-head__grip:focus-visible {
+  outline: 2px solid var(--erp-color-focus);
+  outline-offset: 0;
+}
+/* 마우스가 없는 기기는 손잡이를 늘 보여 길게 눌러 끌 수 있다는 것을 알린다 */
+@media (hover: none) {
+  .kb-col-head__grip {
+    opacity: 1;
+  }
+}
+/* 끄는 중인 열이 들어갈 자리 */
+.kb-col--source {
+  opacity: 0.45;
+}
+/* 키보드로 들어 올린 열 */
+.kb-col-head--lifted {
+  outline: 2px solid var(--kb-accent);
+  outline-offset: -2px;
+}
+/* 끄는 중 손에 든 열 머리 */
+.kb-col-ghost {
+  position: fixed;
+  z-index: 1000;
+  padding-left: 10px;
+  border: 1px solid var(--erp-color-border);
+  border-radius: 10px;
+  color: var(--erp-color-text);
+  box-shadow: 0 14px 32px rgb(16 24 40 / 0.3);
+  transform: rotate(1.5deg);
+  pointer-events: none;
+}
 /* 열 추가: 열 머리 오른쪽 끝 */
 .kb-col-add {
   position: sticky;

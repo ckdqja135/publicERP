@@ -16,6 +16,7 @@ export {
   moveCard,
   addColumn,
   renameColumn,
+  moveColumn,
   removeColumn,
   validateColumnTitle,
   isSameMove,

@@ -9,7 +9,7 @@ import {
   type PointerEvent,
 } from 'react'
 import { Icon } from '../../ui-kit/Icon'
-import { COLUMN_TITLE_MAX, dueState, laneKey, priorityMeta, shortDate, wipState, type Lane, type LaneBy } from './board'
+import { COLUMN_TITLE_MAX, dueState, laneKey, moveColumn, priorityMeta, shortDate, wipState, type Lane, type LaneBy } from './board'
 import type { BoardColumn, KanbanCard } from './types'
 
 /** 마우스는 이만큼(px) 움직여야 끌기로 본다. 그보다 작으면 누르기(상세 열기)다. */
@@ -37,6 +37,8 @@ export interface BoardDrop {
 }
 
 interface PointerDrag {
+  /** card: 카드 끌기, column: 열 머리 끌기(열 순서 바꾸기) */
+  kind: 'card' | 'column'
   id: string
   pointerId: number
   touch: boolean
@@ -51,6 +53,8 @@ interface PointerDrag {
   active: boolean
   timer: number | null
   target: Target | null
+  /** 열을 놓을 자리 (옮긴 뒤 순서, 0이 맨 왼쪽). 보드 밖이면 null */
+  index: number | null
 }
 
 export interface KanbanBoardProps {
@@ -80,6 +84,8 @@ export interface KanbanBoardProps {
   onAddColumn?: (title: string) => Promise<void>
   /** 열 머리의 연필 버튼으로 열 편집(이름 바꾸기·삭제)을 연다. 없으면 버튼을 그리지 않는다. */
   onEditColumn?: (id: string) => void
+  /** 열 머리를 끌거나 손잡이에서 Space·←→로 열 순서를 바꾼다. index는 옮긴 뒤 자리. 없으면 옮길 수 없다. */
+  onMoveColumn?: (id: string, index: number) => void
 }
 
 /** 색 순서(1~6). 목록에 없으면 0(회색) */
@@ -175,6 +181,7 @@ export function KanbanBoard({
   onQuickAdd,
   onAddColumn,
   onEditColumn,
+  onMoveColumn,
 }: KanbanBoardProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const pointer = useRef<PointerDrag | null>(null)
@@ -182,6 +189,9 @@ export function KanbanBoard({
   const focusAfterMove = useRef<string | null>(null)
   const [drag, setDrag] = useState<{ id: string; x: number; y: number; offsetX: number; offsetY: number; width: number; target: Target | null } | null>(null)
   const [lift, setLift] = useState<{ id: string; target: Target } | null>(null)
+  const [columnDrag, setColumnDrag] = useState<{ id: string; x: number; y: number; offsetX: number; offsetY: number; width: number; index: number | null } | null>(null)
+  const [columnLift, setColumnLift] = useState<{ id: string; index: number } | null>(null)
+  const focusColumnGrip = useRef<string | null>(null)
   const [announce, setAnnounce] = useState('')
   const [adding, setAdding] = useState<string | null>(null)
   const addInputRef = useRef<HTMLInputElement>(null)
@@ -197,6 +207,9 @@ export function KanbanBoard({
   const byId = new Map(cards.map((c) => [c.id, c]))
   const movingId = drag?.target ? drag.id : (lift?.id ?? null)
   const target = drag?.target ?? lift?.target ?? null
+  // 끌거나 들고 있는 열은 놓을 자리에 미리 옮겨 그린다.
+  const columnOrder = columnDrag && columnDrag.index !== null ? { id: columnDrag.id, index: columnDrag.index } : columnLift
+  const shownColumns = columnOrder ? moveColumn(columns, columnOrder.id, columnOrder.index) : columns
 
   /** 한 칸(열 × 줄)의 카드를 순서대로 */
   const cellCards = (status: string, lane: string) =>
@@ -211,6 +224,15 @@ export function KanbanBoard({
       el.focus()
       focusAfterMove.current = null
     }
+  })
+
+  // 키보드로 옮긴 열은 머리가 다시 배치되므로 포커스를 손잡이로 돌려준다.
+  useEffect(() => {
+    const id = focusColumnGrip.current
+    if (!id) return
+    focusColumnGrip.current = null
+    const el = scrollRef.current?.querySelector<HTMLElement>(`[data-col-id="${CSS.escape(id)}"] .kb-col-head__grip`)
+    if (el && document.activeElement !== el) el.focus()
   })
 
   // ‘카드 추가’를 누르면 입력란으로 포커스를 옮긴다.
@@ -264,18 +286,30 @@ export function KanbanBoard({
     return a?.status === b?.status && a?.lane === b?.lane && a?.index === b?.index
   }
 
+  /** 열을 놓을 자리: 옮기는 열을 뺀 열 머리 중 가운데가 포인터보다 왼쪽에 있는 수 */
+  function findColumnIndex(x: number, id: string): number {
+    const heads = [...(scrollRef.current?.querySelectorAll<HTMLElement>('[data-col-id]') ?? [])].filter((el) => el.dataset.colId !== id)
+    return heads.filter((el) => {
+      const r = el.getBoundingClientRect()
+      return r.left + r.width / 2 < x
+    }).length
+  }
+
   /** 보드 밖이면 놓을 자리 없음(놓으면 취소), 보드 안 칸 사이 틈이면 직전 자리를 유지한다. */
   function retarget(p: PointerDrag) {
     const r = scrollRef.current?.getBoundingClientRect()
     const inside = r && p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom
-    p.target = inside ? (findTarget(p.x, p.y, p.id) ?? p.target) : null
+    if (p.kind === 'column') p.index = inside ? findColumnIndex(p.x, p.id) : null
+    else p.target = inside ? (findTarget(p.x, p.y, p.id) ?? p.target) : null
   }
 
   function update() {
     const p = pointer.current
     if (!p?.active) return
     retarget(p)
-    setDrag({ id: p.id, x: p.x, y: p.y, offsetX: p.offsetX, offsetY: p.offsetY, width: p.width, target: p.target })
+    const at = { id: p.id, x: p.x, y: p.y, offsetX: p.offsetX, offsetY: p.offsetY, width: p.width }
+    if (p.kind === 'column') setColumnDrag({ ...at, index: p.index })
+    else setDrag({ ...at, target: p.target })
   }
 
   function activate() {
@@ -288,7 +322,7 @@ export function KanbanBoard({
   }
 
   // 끄는 동안: 가장자리에서 자동 스크롤, 터치 스크롤 막기
-  const dragging = drag !== null
+  const dragging = drag !== null || columnDrag !== null
   useEffect(() => {
     if (!dragging) return
     let frame = 0
@@ -310,9 +344,9 @@ export function KanbanBoard({
         if (dx || dy) scroller.scrollBy(dx, dy)
         if (dw) window.scrollBy(0, dw)
         if (scroller.scrollLeft !== before[0] || scroller.scrollTop !== before[1] || window.scrollY !== before[2]) {
-          const last = p.target
+          const last = { target: p.target, index: p.index }
           retarget(p)
-          if (!sameTarget(last, p.target)) update()
+          if (!sameTarget(last.target, p.target) || last.index !== p.index) update()
         }
       }
       frame = requestAnimationFrame(tick)
@@ -326,12 +360,13 @@ export function KanbanBoard({
     }
   }, [dragging])
 
-  function onPointerDown(event: PointerEvent<HTMLButtonElement>, card: KanbanCard) {
-    if (event.button !== 0 || lift) return
+  function onPointerDown(event: PointerEvent<HTMLElement>, kind: PointerDrag['kind'], id: string) {
+    if (event.button !== 0 || lift || columnLift) return
     const rect = event.currentTarget.getBoundingClientRect()
     const touch = event.pointerType === 'touch'
     pointer.current = {
-      id: card.id,
+      kind,
+      id,
       pointerId: event.pointerId,
       touch,
       element: event.currentTarget,
@@ -345,11 +380,12 @@ export function KanbanBoard({
       active: false,
       timer: touch ? window.setTimeout(activate, LONG_PRESS_MS) : null,
       target: null,
+      index: null,
     }
     if (!touch) event.currentTarget.setPointerCapture(event.pointerId)
   }
 
-  function onPointerMove(event: PointerEvent<HTMLButtonElement>) {
+  function onPointerMove(event: PointerEvent<HTMLElement>) {
     const p = pointer.current
     if (!p || p.pointerId !== event.pointerId) return
     p.x = event.clientX
@@ -371,12 +407,17 @@ export function KanbanBoard({
     update()
   }
 
-  function endPointer(event: PointerEvent<HTMLButtonElement>, drop: boolean) {
+  function endPointer(event: PointerEvent<HTMLElement>, drop: boolean) {
     const p = pointer.current
     if (!p || p.pointerId !== event.pointerId) return
     if (p.timer) window.clearTimeout(p.timer)
     pointer.current = null
     if (!p.active) return
+    if (p.kind === 'column') {
+      setColumnDrag(null)
+      if (drop && p.index !== null && p.index !== columns.findIndex((c) => c.id === p.id)) onMoveColumn?.(p.id, p.index)
+      return
+    }
     setDrag(null)
     // 끌기가 끝나면 이어서 오는 click(상세 열기)을 한 번 무시한다.
     suppressClick.current = true
@@ -432,6 +473,39 @@ export function KanbanBoard({
     }
   }
 
+  /** 열 손잡이: Space(또는 Enter)로 들고 ←→로 자리를 고른 뒤 Space로 놓는다. Esc는 취소. */
+  function onGripKeyDown(event: KeyboardEvent<HTMLButtonElement>, column: BoardColumn) {
+    const from = columns.findIndex((c) => c.id === column.id)
+    const lifted = columnLift?.id === column.id ? columnLift : null
+    if (!lifted) {
+      if (event.key !== ' ' && event.key !== 'Enter') return
+      event.preventDefault()
+      setColumnLift({ id: column.id, index: from })
+      setAnnounce(`‘${column.title}’ 열을 들었습니다. 지금 ${from + 1}번째 자리. 왼쪽·오른쪽 방향키로 옮기고 Space로 놓습니다. Esc는 취소입니다.`)
+      return
+    }
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault()
+      const index = Math.max(0, Math.min(columns.length - 1, lifted.index + (event.key === 'ArrowLeft' ? -1 : 1)))
+      if (index === lifted.index) return
+      focusColumnGrip.current = column.id
+      setColumnLift({ id: column.id, index })
+      setAnnounce(`${index + 1}번째 자리`)
+    } else if (event.key === ' ' || event.key === 'Enter') {
+      event.preventDefault()
+      focusColumnGrip.current = column.id
+      setColumnLift(null)
+      setAnnounce(`‘${column.title}’ 열을 ${lifted.index + 1}번째 자리에 놓았습니다.`)
+      if (lifted.index !== from) onMoveColumn?.(column.id, lifted.index)
+    } else if (event.key === 'Escape') {
+      event.preventDefault()
+      event.stopPropagation()
+      focusColumnGrip.current = column.id
+      setColumnLift(null)
+      setAnnounce('옮기기를 취소했습니다.')
+    }
+  }
+
   async function submitQuickAdd(event: FormEvent<HTMLFormElement>, status: string, lane: string) {
     event.preventDefault()
     const form = event.currentTarget
@@ -470,25 +544,69 @@ export function KanbanBoard({
   }
 
   const template = [
-    ...columns.map((c) => (collapsedColumns.has(c.id) ? 'var(--kb-col-collapsed)' : 'minmax(var(--kb-col-min), 1fr)')),
+    ...shownColumns.map((c) => (collapsedColumns.has(c.id) ? 'var(--kb-col-collapsed)' : 'minmax(var(--kb-col-min), 1fr)')),
     ...(onAddColumn ? [addingColumn ? 'var(--kb-col-add-open)' : 'var(--kb-col-add)'] : []),
   ].join(' ')
   const dragged = drag ? byId.get(drag.id) : undefined
+  const draggedColumn = columnDrag ? columnById.get(columnDrag.id) : undefined
 
   return (
     <section
-      className={['kb-board', lanes.length > 0 && 'kb-board--lanes', drag && 'kb-board--dragging'].filter(Boolean).join(' ')}
+      className={['kb-board', lanes.length > 0 && 'kb-board--lanes', (drag || columnDrag) && 'kb-board--dragging'].filter(Boolean).join(' ')}
       aria-label="칸반 보드"
     >
       <div ref={scrollRef} className="kb-board__scroll">
         <div className="kb-board__grid" style={{ gridTemplateColumns: template }}>
-          {columns.map((column) => {
+          {shownColumns.map((column) => {
             const collapsed = collapsedColumns.has(column.id)
             const total = totals[column.id] ?? 0
             const shown = cards.filter((c) => c.status === column.id).length
             const wip = wipState(total, column.wipLimit)
             return (
-              <div key={column.id} className={`kb-col-head kb-col-head--${wip}${collapsed ? ' kb-col-head--collapsed' : ''}`}>
+              <div
+                key={column.id}
+                data-col-id={column.id}
+                className={[
+                  'kb-col-head',
+                  `kb-col-head--${wip}`,
+                  collapsed && 'kb-col-head--collapsed',
+                  onMoveColumn && 'kb-col-head--movable',
+                  columnDrag?.id === column.id && 'kb-col--source',
+                  columnLift?.id === column.id && 'kb-col-head--lifted',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                onPointerDown={
+                  onMoveColumn &&
+                  ((e) => {
+                    // 연필·접기 버튼을 누른 것은 끌기가 아니다.
+                    if (!(e.target as HTMLElement).closest('button:not(.kb-col-head__grip)')) onPointerDown(e, 'column', column.id)
+                  })
+                }
+                onPointerMove={onMoveColumn && onPointerMove}
+                onPointerUp={onMoveColumn && ((e) => endPointer(e, true))}
+                onPointerCancel={onMoveColumn && ((e) => endPointer(e, false))}
+                onContextMenu={(e) => pointer.current && e.preventDefault()}
+              >
+                {onMoveColumn && !collapsed && (
+                  <button
+                    type="button"
+                    className="kb-col-head__grip"
+                    aria-label={`${column.title} 열 옮기기`}
+                    aria-describedby={`${hintId}-col`}
+                    aria-pressed={columnLift?.id === column.id ? true : undefined}
+                    title="끌어서 열 옮기기"
+                    onKeyDown={(e) => onGripKeyDown(e, column)}
+                    onBlur={() => {
+                      if (columnLift?.id === column.id && !focusColumnGrip.current) {
+                        setColumnLift(null)
+                        setAnnounce('옮기기를 취소했습니다.')
+                      }
+                    }}
+                  >
+                    <Icon name="grip" size={14} />
+                  </button>
+                )}
                 {onEditColumn && !collapsed && (
                   <button
                     type="button"
@@ -595,7 +713,7 @@ export function KanbanBoard({
               ),
               ...(laneCollapsed
                 ? []
-                : columns.map((column) => {
+                : shownColumns.map((column) => {
                     const cellKey = `${column.id}|${lane.key}`
                     const collapsed = collapsedColumns.has(column.id)
                     const list = cellCards(column.id, lane.key)
@@ -615,6 +733,7 @@ export function KanbanBoard({
                           'kb-cell',
                           collapsed && 'kb-cell--collapsed',
                           overLimit && 'kb-cell--over',
+                          columnDrag?.id === column.id && 'kb-col--source',
                           isTarget && (others.length === 0 || collapsed) && 'kb-cell--drop',
                         ]
                           .filter(Boolean)
@@ -664,7 +783,7 @@ export function KanbanBoard({
                                     aria-label={label}
                                     aria-describedby={hintId}
                                     aria-pressed={lift?.id === card.id ? true : undefined}
-                                    onPointerDown={(e) => onPointerDown(e, card)}
+                                    onPointerDown={(e) => onPointerDown(e, 'card', card.id)}
                                     onPointerMove={onPointerMove}
                                     onPointerUp={(e) => endPointer(e, true)}
                                     onPointerCancel={(e) => endPointer(e, false)}
@@ -757,8 +876,23 @@ export function KanbanBoard({
         </div>
       )}
 
+      {columnDrag && draggedColumn && (
+        <div
+          className="kb-col-head kb-col-ghost"
+          style={{ left: columnDrag.x - columnDrag.offsetX, top: columnDrag.y - columnDrag.offsetY, width: columnDrag.width }}
+          aria-hidden="true"
+        >
+          <Icon name="grip" size={14} />
+          <span className="kb-col-head__title">{draggedColumn.title}</span>
+          <span className="kb-col-head__count erp-num">{totals[draggedColumn.id] ?? 0}</span>
+        </div>
+      )}
+
       <p id={hintId} className="erp-visually-hidden">
         Enter로 카드를 열고, Space로 카드를 들어 방향키로 옮긴 뒤 Space로 놓습니다. Esc는 취소입니다.
+      </p>
+      <p id={`${hintId}-col`} className="erp-visually-hidden">
+        Space로 열을 들어 왼쪽·오른쪽 방향키로 옮긴 뒤 Space로 놓습니다. Esc는 취소입니다.
       </p>
       <p className="erp-visually-hidden" aria-live="assertive">
         {announce}

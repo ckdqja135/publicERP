@@ -13,6 +13,7 @@ import {
   nextCardId,
   normalizeDraft,
   removeCard,
+  moveColumn,
   removeColumn,
   renameColumn,
   resolveBeforeId,
@@ -285,6 +286,16 @@ describe('열 이름 바꾸기·삭제', () => {
     expect(ids(result.cards, 'in_progress')).toEqual(['D', 'E', 'A', 'B', 'C'])
     expect(result.cards.find((c) => c.id === 'A')).toMatchObject({ status: 'in_progress', order: 2, updatedAt: at })
     expect(removeColumn(defaultColumns, board, 'review', null).cards).toBe(board)
+  })
+
+  it('moveColumn: 옮긴 뒤 자리로 넣고, 범위를 벗어나면 양 끝으로 맞춘다', () => {
+    const order = (cols: typeof defaultColumns) => cols.map((c) => c.id)
+    expect(order(moveColumn(defaultColumns, 'todo', 2))).toEqual(['in_progress', 'review', 'todo', 'done'])
+    expect(order(moveColumn(defaultColumns, 'done', 0))).toEqual(['done', 'todo', 'in_progress', 'review'])
+    expect(order(moveColumn(defaultColumns, 'review', 99))).toEqual(['todo', 'in_progress', 'done', 'review'])
+    expect(order(moveColumn(defaultColumns, 'review', -1))).toEqual(['review', 'todo', 'in_progress', 'done'])
+    expect(moveColumn(defaultColumns, 'review', 2)).toEqual(defaultColumns)
+    expect(() => moveColumn(defaultColumns, 'nope', 0)).toThrow('없는 열')
   })
 
   it('removeColumn: 옮길 열이 없거나 자기 자신이면, 열이 하나뿐이면 막는다', () => {

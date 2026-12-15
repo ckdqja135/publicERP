@@ -213,6 +213,17 @@ describe('데모 저장소', () => {
     expect(() => reloaded.renameColumn('todo', '완료')).toThrow('같은 이름')
   })
 
+  it('칸반 보드: 열 순서를 바꾸면 저장되고, 카드는 그대로 제 열에 있다', () => {
+    const storage = memoryStorage()
+    const store = createDemoStore(storage, { now: fixedNow })
+    const before = store.getState().data.cards
+    store.moveColumn('done', 0)
+    const reloaded = createDemoStore(storage, { now: fixedNow })
+    expect(reloaded.getState().data.boardColumns.map((c) => c.id)).toEqual(['done', 'todo', 'in_progress', 'review'])
+    expect(reloaded.getState().data.cards).toEqual(before)
+    expect(() => reloaded.moveColumn('nope', 1)).toThrow('없는 열')
+  })
+
   it('잘못된 카드 변경(빈 제목, 없는 열, 담당자와 같은 검수자, 없는 카드)은 저장하지 않는다', () => {
     const storage = memoryStorage()
     const store = createDemoStore(storage, { now: fixedNow })

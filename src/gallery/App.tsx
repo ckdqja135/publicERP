@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { AppShell, Breadcrumb, type BreadcrumbItem, type NavSection } from '../ui-kit/AppShell'
+import { Breadcrumb, type BreadcrumbItem, type NavItem } from '../ui-kit/AppShell'
 import { Button, LinkButton } from '../ui-kit/Button'
 import { ConfirmDialog } from '../ui-kit/Dialog'
-import { Icon } from '../ui-kit/Icon'
 import { Notice } from '../ui-kit/Notice'
 import { PageHeader } from '../ui-kit/PageHeader'
 import { StateView } from '../ui-kit/StateView'
@@ -95,30 +94,15 @@ export function App({ store }: { store: DemoStore }) {
     (query: NonNullable<ListQueries[K]>) =>
       setListQueries((prev) => ({ ...prev, [key]: query }))
 
-  const sections: NavSection[] = [
-    {
-      title: 'TEMPLATES',
-      items: [
-        {
-          label: '템플릿 갤러리',
-          href: paths.gallery(),
-          icon: 'grid',
-          current: route.name === 'gallery' || route.name === 'template',
-        },
-      ],
-    },
-    {
-      title: 'DEMO · 목업 데이터',
-      items: [
-        { label: '대시보드', href: paths.dashboard(), icon: 'home', current: route.name === 'dashboard' },
-        { label: '주문 관리', href: paths.orders(), icon: 'cart', current: route.name === 'orders' || route.name === 'order' },
-        { label: '상품·재고', href: paths.inventory(), icon: 'box', current: route.name === 'inventory' },
-        { label: '구매 요청·승인', href: paths.purchases(), icon: 'file', current: route.name.startsWith('purchase') },
-        { label: '판매 실적', href: paths.reports(), icon: 'barChart', current: route.name === 'reports' },
-        { label: '간트 차트', href: paths.schedule(), icon: 'timeline', current: route.name === 'schedule' },
-        { label: '칸반 보드', href: paths.board(), icon: 'kanban', current: route.name === 'board' },
-      ],
-    },
+  const navItems: NavItem[] = [
+    { label: '템플릿 갤러리', href: paths.gallery(), current: route.name === 'gallery' || route.name === 'template' },
+    { label: '대시보드', href: paths.dashboard(), current: route.name === 'dashboard' },
+    { label: '주문 관리', href: paths.orders(), current: route.name === 'orders' || route.name === 'order' },
+    { label: '상품·재고', href: paths.inventory(), current: route.name === 'inventory' },
+    { label: '구매 요청·승인', href: paths.purchases(), current: route.name.startsWith('purchase') },
+    { label: '판매 실적', href: paths.reports(), current: route.name === 'reports' },
+    { label: '간트 차트', href: paths.schedule(), current: route.name === 'schedule' },
+    { label: '칸반 보드', href: paths.board(), current: route.name === 'board' },
   ]
 
   const demoRoot: BreadcrumbItem = { label: '데모', href: paths.dashboard() }
@@ -307,6 +291,7 @@ export function App({ store }: { store: DemoStore }) {
           onCreateColumn={(title) => save(() => store.createColumn(title))}
           onRenameColumn={(id, title) => save(() => store.renameColumn(id, title))}
           onDeleteColumn={(id, moveTo) => save(() => store.deleteColumn(id, moveTo))}
+          onMoveColumn={(id, index) => save(() => store.moveColumn(id, index))}
           initialView={listQueries.board}
           onViewChange={remember('board')}
         />
@@ -407,57 +392,30 @@ export function App({ store }: { store: DemoStore }) {
     </>
   )
 
-  // 갤러리 첫 화면과 데모 화면은 사이드바 대신 상단 메뉴와 다크/라이트 테마를 쓴다.
-  // 템플릿 상세(코드 가져가기)와 '찾을 수 없음' 화면만 사이드바 레이아웃이다.
-  if (route.name !== 'template' && route.name !== 'not-found') {
-    return (
-      <TopNavLayout
-        navItems={sections.flatMap((s) => s.items)}
-        mainRef={mainRef}
-        variant={isDemo ? 'demo' : 'home'}
-        bar={
-          isDemo && (
-            <>
-              <Breadcrumb items={breadcrumb} />
-              {dataStatus}
-              <div className="gal-demobar__controls">
-                {simulationSelect}
-                {resetButton}
-              </div>
-            </>
-          )
-        }
-      >
-        {body}
-      </TopNavLayout>
-    )
-  }
-
+  // 모든 화면이 같은 상단 메뉴와 다크/라이트 테마를 쓴다. 갤러리 첫 화면만 위치 표시 줄이 없다.
   return (
-    <AppShell
-      brand={
-        <a className="gal-brand" href={paths.gallery()}>
-          <span className="gal-brand__mark" aria-hidden="true">
-            모
-          </span>
-          <span>
-            <strong>모두의 ERP</strong>
-            <span className="gal-brand__sub">React 업무 화면 템플릿</span>
-          </span>
-        </a>
-      }
-      navLabel="주 메뉴"
-      sections={sections}
-      breadcrumb={breadcrumb}
+    <TopNavLayout
+      navItems={navItems}
       mainRef={mainRef}
-      sidebarFooter={
-        <p className="gal-sidebar-note">
-          <Icon name="database" />
-          <span>데모 데이터는 이 브라우저(localStorage)에만 저장됩니다. 실제 업무 데이터 저장소가 아닙니다.</span>
-        </p>
+      variant={route.name === 'gallery' ? 'home' : 'demo'}
+      bar={
+        route.name !== 'gallery' && (
+          <>
+            <Breadcrumb items={breadcrumb} />
+            {isDemo && (
+              <>
+                {dataStatus}
+                <div className="gal-demobar__controls">
+                  {simulationSelect}
+                  {resetButton}
+                </div>
+              </>
+            )}
+          </>
+        )
       }
     >
       {body}
-    </AppShell>
+    </TopNavLayout>
   )
 }

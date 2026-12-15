@@ -14,6 +14,7 @@ import {
   isSameMove,
   matchesCard,
   moveCard,
+  moveColumn,
   normalizeDraft,
   priorityMeta,
   resolveBeforeId,
@@ -60,6 +61,8 @@ export interface KanbanPageProps {
   onRenameColumn?: (id: string, title: string) => void | Promise<void>
   /** 열 삭제. 그 열의 카드는 moveTo 열 맨 끝으로 옮긴다(removeColumn). 카드가 없으면 moveTo는 null. 없으면 삭제를 숨긴다. */
   onDeleteColumn?: (id: string, moveTo: string | null) => void | Promise<void>
+  /** 열 순서 바꾸기 (열 머리를 끌거나 손잡이에서 Space·←→). index는 옮긴 뒤 자리(0이 맨 왼쪽). 없으면 옮길 수 없다. */
+  onMoveColumn?: (id: string, index: number) => void | Promise<void>
   /** 기준일 'YYYY-MM-DD' (기한 판정). 기본값: 오늘 */
   today?: string
   loading?: boolean
@@ -93,6 +96,7 @@ export function KanbanPage({
   onCreateColumn,
   onRenameColumn,
   onDeleteColumn,
+  onMoveColumn,
   today: todayProp,
   loading,
   error,
@@ -110,6 +114,8 @@ export function KanbanPage({
   const [pending, setPending] = useState<Record<string, CardMove>>({})
   const [message, setMessage] = useState<Message | null>(null)
   const [editingColumn, setEditingColumn] = useState<string | null>(null)
+  // 열을 옮긴 순서를 저장이 끝날 때까지 먼저 보여준다. 실패하면 지워서 원래 순서로 돌아간다.
+  const [pendingColumns, setPendingColumns] = useState<BoardColumn[] | null>(null)
 
   const labels = useMemo(() => [...new Set([...(labelsProp ?? []), ...cards.flatMap((c) => c.labels)])], [labelsProp, cards])
   const assignees = useMemo(
@@ -214,6 +220,21 @@ export function KanbanPage({
       tone: 'success',
       text: count > 0 && target ? `‘${title}’ 열을 삭제하고 카드 ${count}장을 ‘${target.title}’ 열로 옮겼습니다.` : `‘${title}’ 열을 삭제했습니다.`,
     })
+  }
+
+  async function reorderColumn(id: string, index: number) {
+    const next = moveColumn(columns, id, index)
+    if (next.every((c, i) => c.id === columns[i]?.id)) return
+    setPendingColumns(next)
+    setMessage(null)
+    try {
+      await onMoveColumn?.(id, index)
+    } catch (e) {
+      const title = columns.find((c) => c.id === id)?.title ?? id
+      setMessage({ tone: 'danger', text: `‘${title}’ 열을 옮기지 못했습니다. ${e instanceof Error ? e.message : ''}`.trim() })
+    } finally {
+      setPendingColumns((p) => (p === next ? null : p))
+    }
   }
 
   const editing = editingColumn ? columns.find((c) => c.id === editingColumn) : undefined
@@ -392,7 +413,7 @@ export function KanbanPage({
         </div>
       ) : (
         <KanbanBoard
-          columns={columns}
+          columns={pendingColumns ?? columns}
           cards={visible}
           totals={totals}
           lanes={lanes}
@@ -413,6 +434,7 @@ export function KanbanPage({
           onQuickAdd={quickAdd}
           onAddColumn={onCreateColumn ? createColumn : undefined}
           onEditColumn={onRenameColumn || onDeleteColumn ? setEditingColumn : undefined}
+          onMoveColumn={onMoveColumn ? reorderColumn : undefined}
         />
       )}
       {panel}
