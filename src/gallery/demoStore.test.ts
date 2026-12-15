@@ -198,6 +198,21 @@ describe('데모 저장소', () => {
     expect(reloaded.getState().data.cards.find((c) => c.id === 'OPS-118')?.status).toBe('col-1')
   })
 
+  it('칸반 보드: 열 이름을 바꾸고, 지우는 열의 카드는 고른 열로 옮긴 뒤 저장한다', () => {
+    const storage = memoryStorage()
+    const store = createDemoStore(storage, { now: fixedNow })
+    store.renameColumn('review', '검수 중')
+    const reviewIds = store.getState().data.cards.filter((c) => c.status === 'review').map((c) => c.id)
+    expect(() => store.deleteColumn('review', null)).toThrow('옮길 열')
+    store.deleteColumn('review', 'in_progress')
+
+    const reloaded = createDemoStore(storage, { now: fixedNow })
+    const { boardColumns, cards } = reloaded.getState().data
+    expect(boardColumns.map((c) => c.title)).toEqual(['할 일', '진행 중', '완료'])
+    expect(cards.filter((c) => reviewIds.includes(c.id)).every((c) => c.status === 'in_progress')).toBe(true)
+    expect(() => reloaded.renameColumn('todo', '완료')).toThrow('같은 이름')
+  })
+
   it('잘못된 카드 변경(빈 제목, 없는 열, 담당자와 같은 검수자, 없는 카드)은 저장하지 않는다', () => {
     const storage = memoryStorage()
     const store = createDemoStore(storage, { now: fixedNow })

@@ -172,12 +172,12 @@ export function moveCard(cards: KanbanCard[], id: string, move: CardMove, meta: 
   return next
 }
 
-/** 새 열 이름 검사. 문제가 없으면 null */
-export function validateColumnTitle(columns: BoardColumn[], title: string): string | null {
+/** 열 이름 검사. 이름을 바꿀 때는 exceptId에 그 열 id를 넘겨 자기 이름과는 비교하지 않는다. 문제가 없으면 null */
+export function validateColumnTitle(columns: BoardColumn[], title: string, exceptId?: string): string | null {
   const name = title.trim()
   if (!name) return '열 이름을 입력하세요.'
   if (name.length > COLUMN_TITLE_MAX) return `열 이름은 ${COLUMN_TITLE_MAX}자 이하로 입력하세요.`
-  if (columns.some((c) => c.title === name)) return '같은 이름의 열이 이미 있습니다.'
+  if (columns.some((c) => c.id !== exceptId && c.title === name)) return '같은 이름의 열이 이미 있습니다.'
   return null
 }
 
@@ -190,6 +190,38 @@ export function addColumn(columns: BoardColumn[], title: string): BoardColumn[] 
   const column: BoardColumn = { id: `col-${n}`, title: title.trim() }
   const at = columns.findIndex((c) => c.done)
   return at === -1 ? [...columns, column] : [...columns.slice(0, at), column, ...columns.slice(at)]
+}
+
+/** 열 이름을 바꾼다. */
+export function renameColumn(columns: BoardColumn[], id: string, title: string): BoardColumn[] {
+  if (!columns.some((c) => c.id === id)) throw new BoardError('없는 열입니다.')
+  const problem = validateColumnTitle(columns, title, id)
+  if (problem) throw new BoardError(problem)
+  return columns.map((c) => (c.id === id ? { ...c, title: title.trim() } : c))
+}
+
+/**
+ * 열을 지운다. 그 열에 카드가 있으면 moveTo 열의 맨 끝으로 순서대로 옮긴다 (카드가 없으면 moveTo는 null이어도 된다).
+ * 열이 하나뿐이면 지울 수 없다.
+ */
+export function removeColumn(
+  columns: BoardColumn[],
+  cards: KanbanCard[],
+  id: string,
+  moveTo: string | null,
+  meta: { at?: string } = {},
+): { columns: BoardColumn[]; cards: KanbanCard[] } {
+  if (!columns.some((c) => c.id === id)) throw new BoardError('없는 열입니다.')
+  if (columns.length === 1) throw new BoardError('열이 하나뿐이라 지울 수 없습니다.')
+  const moving = columnCards(cards, id)
+  const rest = columns.filter((c) => c.id !== id)
+  if (moving.length === 0) return { columns: rest, cards }
+  const target = rest.find((c) => c.id === moveTo)
+  if (!target) throw new BoardError('카드를 옮길 열을 고르세요.')
+  const at = meta.at ?? new Date().toISOString()
+  const start = nextOrder(cards, target.id)
+  const moved = new Map(moving.map((c, i) => [c.id, { ...c, status: target.id, order: start + i, updatedAt: at }]))
+  return { columns: rest, cards: cards.map((c) => moved.get(c.id) ?? c) }
 }
 
 /** 진행 중 업무 제한(WIP) 상태: 한도 없음 · 여유 · 한도 도달 · 초과 */

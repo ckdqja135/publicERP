@@ -25,6 +25,7 @@ import {
 } from './board'
 import { CardPanel } from './CardPanel'
 import { CardSheet } from './CardSheet'
+import { ColumnDialog } from './ColumnDialog'
 import { Avatar, KanbanBoard, PriorityIcon, type BoardDrop } from './KanbanBoard'
 import type { BoardColumn, CardDraft, CardMove, KanbanCard } from './types'
 
@@ -55,6 +56,10 @@ export interface KanbanPageProps {
   onDeleteCard?: (id: string) => void | Promise<void>
   /** 열 추가 (열 머리 오른쪽 끝의 + 버튼). 새 열을 columns에 넣어 다시 넘긴다. 없으면 버튼을 숨긴다. */
   onCreateColumn?: (title: string) => void | Promise<void>
+  /** 열 이름 바꾸기 (열 머리의 연필 버튼). 없으면 이름 바꾸기를 숨긴다. */
+  onRenameColumn?: (id: string, title: string) => void | Promise<void>
+  /** 열 삭제. 그 열의 카드는 moveTo 열 맨 끝으로 옮긴다(removeColumn). 카드가 없으면 moveTo는 null. 없으면 삭제를 숨긴다. */
+  onDeleteColumn?: (id: string, moveTo: string | null) => void | Promise<void>
   /** 기준일 'YYYY-MM-DD' (기한 판정). 기본값: 오늘 */
   today?: string
   loading?: boolean
@@ -86,6 +91,8 @@ export function KanbanPage({
   onMoveCard,
   onDeleteCard,
   onCreateColumn,
+  onRenameColumn,
+  onDeleteColumn,
   today: todayProp,
   loading,
   error,
@@ -102,6 +109,7 @@ export function KanbanPage({
   const [creating, setCreating] = useState<Partial<CardDraft> | null>(null)
   const [pending, setPending] = useState<Record<string, CardMove>>({})
   const [message, setMessage] = useState<Message | null>(null)
+  const [editingColumn, setEditingColumn] = useState<string | null>(null)
 
   const labels = useMemo(() => [...new Set([...(labelsProp ?? []), ...cards.flatMap((c) => c.labels)])], [labelsProp, cards])
   const assignees = useMemo(
@@ -188,6 +196,27 @@ export function KanbanPage({
     await onCreateColumn?.(titleText.trim())
     setMessage({ tone: 'success', text: `‘${titleText.trim()}’ 열을 추가했습니다.` })
   }
+
+  async function renameColumn(id: string, titleText: string) {
+    const before = columns.find((c) => c.id === id)?.title ?? id
+    await onRenameColumn?.(id, titleText)
+    setEditingColumn(null)
+    setMessage({ tone: 'success', text: `열 이름을 바꿨습니다: ‘${before}’ → ‘${titleText}’` })
+  }
+
+  async function deleteColumn(id: string, moveTo: string | null) {
+    const title = columns.find((c) => c.id === id)?.title ?? id
+    const count = cards.filter((c) => c.status === id).length
+    const target = columns.find((c) => c.id === moveTo)
+    await onDeleteColumn?.(id, moveTo)
+    setEditingColumn(null)
+    setMessage({
+      tone: 'success',
+      text: count > 0 && target ? `‘${title}’ 열을 삭제하고 카드 ${count}장을 ‘${target.title}’ 열로 옮겼습니다.` : `‘${title}’ 열을 삭제했습니다.`,
+    })
+  }
+
+  const editing = editingColumn ? columns.find((c) => c.id === editingColumn) : undefined
 
   const selected = selectedCardId ? cards.find((c) => c.id === selectedCardId) : undefined
   const closePanel = () => {
@@ -383,9 +412,21 @@ export function KanbanPage({
           onDrop={drop}
           onQuickAdd={quickAdd}
           onAddColumn={onCreateColumn ? createColumn : undefined}
+          onEditColumn={onRenameColumn || onDeleteColumn ? setEditingColumn : undefined}
         />
       )}
       {panel}
+      {editing && (
+        <ColumnDialog
+          key={editing.id}
+          column={editing}
+          columns={columns}
+          cardCount={cards.filter((c) => c.status === editing.id).length}
+          onClose={() => setEditingColumn(null)}
+          onRename={onRenameColumn && ((titleText) => renameColumn(editing.id, titleText))}
+          onDelete={onDeleteColumn && ((moveTo) => deleteColumn(editing.id, moveTo))}
+        />
+      )}
     </div>
   )
 }

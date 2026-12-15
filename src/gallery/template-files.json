@@ -165,6 +165,7 @@
     "files": [
       "src/templates/kanban/CardPanel.tsx",
       "src/templates/kanban/CardSheet.tsx",
+      "src/templates/kanban/ColumnDialog.tsx",
       "src/templates/kanban/KanbanBoard.tsx",
       "src/templates/kanban/KanbanPage.tsx",
       "src/templates/kanban/board.ts",

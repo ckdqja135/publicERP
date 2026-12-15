@@ -14,6 +14,10 @@ export {
   updateCard,
   removeCard,
   moveCard,
+  addColumn,
+  renameColumn,
+  removeColumn,
+  validateColumnTitle,
   isSameMove,
   resolveBeforeId,
   wipState,
@@ -30,4 +34,5 @@ export {
 } from './board'
 export { KanbanPage, defaultBoardView, type KanbanPageProps, type BoardView } from './KanbanPage'
 export { KanbanBoard, type KanbanBoardProps, type BoardDrop } from './KanbanBoard'
+export { ColumnDialog, type ColumnDialogProps } from './ColumnDialog'
 export { createMockBoard, mockBoardLabels, mockBoardAssignees } from './mockBoard'

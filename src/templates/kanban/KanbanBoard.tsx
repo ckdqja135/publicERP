@@ -78,6 +78,8 @@ export interface KanbanBoardProps {
   onQuickAdd: (status: string, lane: string, title: string) => Promise<void>
   /** 열 머리 오른쪽 끝의 + 로 열을 추가한다. 없으면 버튼을 그리지 않는다. 예외 메시지는 입력란 아래에 보여준다. */
   onAddColumn?: (title: string) => Promise<void>
+  /** 열 머리의 연필 버튼으로 열 편집(이름 바꾸기·삭제)을 연다. 없으면 버튼을 그리지 않는다. */
+  onEditColumn?: (id: string) => void
 }
 
 /** 색 순서(1~6). 목록에 없으면 0(회색) */
@@ -172,6 +174,7 @@ export function KanbanBoard({
   onDrop,
   onQuickAdd,
   onAddColumn,
+  onEditColumn,
 }: KanbanBoardProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const pointer = useRef<PointerDrag | null>(null)
@@ -486,6 +489,17 @@ export function KanbanBoard({
             const wip = wipState(total, column.wipLimit)
             return (
               <div key={column.id} className={`kb-col-head kb-col-head--${wip}${collapsed ? ' kb-col-head--collapsed' : ''}`}>
+                {onEditColumn && !collapsed && (
+                  <button
+                    type="button"
+                    className="kb-col-head__edit"
+                    aria-label={`${column.title} 열 편집`}
+                    title="열 이름 바꾸기·삭제"
+                    onClick={() => onEditColumn(column.id)}
+                  >
+                    <Icon name="edit" size={14} />
+                  </button>
+                )}
                 <button
                   type="button"
                   className="kb-col-head__toggle"

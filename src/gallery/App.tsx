@@ -305,6 +305,8 @@ export function App({ store }: { store: DemoStore }) {
           onMoveCard={(id, move) => save(() => store.moveCard(id, move))}
           onDeleteCard={(id) => save(() => store.deleteCard(id))}
           onCreateColumn={(title) => save(() => store.createColumn(title))}
+          onRenameColumn={(id, title) => save(() => store.renameColumn(id, title))}
+          onDeleteColumn={(id, moveTo) => save(() => store.deleteColumn(id, moveTo))}
           initialView={listQueries.board}
           onViewChange={remember('board')}
         />

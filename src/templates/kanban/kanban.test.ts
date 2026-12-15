@@ -13,6 +13,8 @@ import {
   nextCardId,
   normalizeDraft,
   removeCard,
+  removeColumn,
+  renameColumn,
   resolveBeforeId,
   updateCard,
   validateCardDraft,
@@ -265,5 +267,29 @@ describe('열 추가', () => {
     expect(validateColumnTitle(defaultColumns, 'ㄱ'.repeat(21))).toContain('20자')
     expect(validateColumnTitle(defaultColumns, ' 완료 ')).toContain('같은 이름')
     expect(() => addColumn(defaultColumns, '완료')).toThrow('같은 이름')
+  })
+})
+
+describe('열 이름 바꾸기·삭제', () => {
+  it('renameColumn: 자기 이름과는 비교하지 않고, 다른 열과 같은 이름은 막는다', () => {
+    expect(renameColumn(defaultColumns, 'review', ' 검수 중 ').find((c) => c.id === 'review')).toEqual({ id: 'review', title: '검수 중', wipLimit: 3 })
+    expect(() => renameColumn(defaultColumns, 'review', '검토 중')).not.toThrow()
+    expect(() => renameColumn(defaultColumns, 'review', '완료')).toThrow('같은 이름')
+    expect(() => renameColumn(defaultColumns, 'nope', '새 이름')).toThrow('없는 열')
+  })
+
+  it('removeColumn: 카드는 고른 열 맨 끝으로 순서대로 옮기고, 빈 열은 그냥 지운다', () => {
+    // todo: A B C / in_progress: D E
+    const result = removeColumn(defaultColumns, board, 'todo', 'in_progress', { at })
+    expect(result.columns.map((c) => c.id)).toEqual(['in_progress', 'review', 'done'])
+    expect(ids(result.cards, 'in_progress')).toEqual(['D', 'E', 'A', 'B', 'C'])
+    expect(result.cards.find((c) => c.id === 'A')).toMatchObject({ status: 'in_progress', order: 2, updatedAt: at })
+    expect(removeColumn(defaultColumns, board, 'review', null).cards).toBe(board)
+  })
+
+  it('removeColumn: 옮길 열이 없거나 자기 자신이면, 열이 하나뿐이면 막는다', () => {
+    expect(() => removeColumn(defaultColumns, board, 'todo', null)).toThrow('옮길 열')
+    expect(() => removeColumn(defaultColumns, board, 'todo', 'todo')).toThrow('옮길 열')
+    expect(() => removeColumn([{ id: 'todo', title: '할 일' }], [], 'todo', null)).toThrow('하나뿐')
   })
 })

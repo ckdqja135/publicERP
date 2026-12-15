@@ -14,6 +14,8 @@ import {
   moveCard,
   nextCardId,
   removeCard,
+  removeColumn,
+  renameColumn,
   updateCard,
   validateCardDraft,
 } from '../templates/kanban/board'
@@ -263,6 +265,16 @@ export function createDemoStore(storage: DemoStorage | null, options: { now?: ()
     /** 칸반 보드에 열을 추가한다 (완료 열 앞). */
     createColumn(title: string) {
       commit({ ...state.data, boardColumns: addColumn(state.data.boardColumns, title) })
+    },
+
+    renameColumn(id: string, title: string) {
+      commit({ ...state.data, boardColumns: renameColumn(state.data.boardColumns, id, title) })
+    },
+
+    /** 열을 지우고, 그 열의 카드는 moveTo 열 맨 끝으로 옮긴다. */
+    deleteColumn(id: string, moveTo: string | null) {
+      const next = removeColumn(state.data.boardColumns, state.data.cards, id, moveTo, { at: now().toISOString() })
+      commit({ ...state.data, boardColumns: next.columns, cards: next.cards })
     },
 
     deleteCard(id: string) {

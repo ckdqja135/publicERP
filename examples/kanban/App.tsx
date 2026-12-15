@@ -3,7 +3,17 @@
 import { useState } from 'react'
 import './erp/ui-kit/ui-kit.css'
 import './erp/templates/kanban/kanban.css'
-import { addCard, addColumn, defaultColumns, moveCard, nextCardId, removeCard, updateCard } from './erp/templates/kanban/board'
+import {
+  addCard,
+  addColumn,
+  defaultColumns,
+  moveCard,
+  nextCardId,
+  removeCard,
+  removeColumn,
+  renameColumn,
+  updateCard,
+} from './erp/templates/kanban/board'
 import { KanbanPage } from './erp/templates/kanban/KanbanPage'
 import type { CardDraft, CardMove, KanbanCard } from './erp/templates/kanban/types'
 
@@ -20,6 +30,7 @@ const initialCards: KanbanCard[] = [
 export default function App() {
   const [cards, setCards] = useState(initialCards)
   // 열도 상태로 들고 있다가 열 머리의 + 로 추가하면 addColumn으로 늘린다 (완료 열 앞에 들어간다).
+  // 연필 버튼으로 이름을 바꾸거나 지울 수 있다. 지우는 열의 카드는 고른 열(moveTo)로 옮긴다.
   const [columns, setColumns] = useState(defaultColumns)
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
@@ -39,6 +50,11 @@ export default function App() {
   function remove(id: string) {
     setCards((prev) => removeCard(prev, id))
   }
+  function deleteColumn(id: string, moveTo: string | null) {
+    const next = removeColumn(columns, cards, id, moveTo)
+    setColumns(next.columns)
+    setCards(next.cards)
+  }
 
   return (
     <KanbanPage
@@ -52,6 +68,8 @@ export default function App() {
       onMoveCard={move}
       onDeleteCard={remove}
       onCreateColumn={(title) => setColumns((prev) => addColumn(prev, title))}
+      onRenameColumn={(id, title) => setColumns((prev) => renameColumn(prev, id, title))}
+      onDeleteColumn={deleteColumn}
     />
   )
 }

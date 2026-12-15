@@ -205,9 +205,38 @@
   color: var(--erp-color-text-subtle);
   cursor: pointer;
 }
-.kb-col-head__toggle:hover {
+.kb-col-head__toggle:hover,
+.kb-col-head__edit:hover {
   background: var(--erp-color-surface-sunken);
   color: var(--erp-color-text);
+}
+/* 열 편집(연필): 접기 버튼 바로 왼쪽 */
+.kb-col-head__edit {
+  display: grid;
+  place-items: center;
+  flex: none;
+  order: 8;
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+  border: 0;
+  border-radius: var(--erp-radius-md);
+  background: none;
+  color: var(--erp-color-text-subtle);
+  cursor: pointer;
+}
+.kb-col-head:has(.kb-col-head__edit) .kb-col-head__toggle {
+  margin-left: 0;
+}
+.kb-col-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--erp-space-3);
+  margin: 0;
+  outline: none;
+}
+.kb-col-dialog p {
+  margin: 0;
 }
 .kb-col-head--collapsed {
   justify-content: center;

@@ -422,7 +422,7 @@ export const templates: TemplateInfo[] = [
     designFocus:
       '한눈에 보이는 막힘: 열마다 진행 중 업무 제한(WIP)과 초과 경고, 기한 지남·오늘까지·임박을 아이콘과 문구로 표시합니다. 끌기는 마우스·터치(길게 누르기)·키보드(Space로 들고 방향키) 모두 되고, 저장에 실패하면 카드를 원래 자리로 돌립니다.',
     screens: [
-      { name: '보드', description: '상태별 열(접기·펼치기, 카드 수, WIP 한도, 열 추가), 담당자·우선순위별 줄, 열 아래 빠른 추가' },
+      { name: '보드', description: '상태별 열(접기·펼치기, 카드 수, WIP 한도, 열 추가·이름 바꾸기·삭제), 담당자·우선순위별 줄, 열 아래 빠른 추가' },
       { name: '카드 상세 서랍', description: '제목·상태·우선순위·담당자·검수자·시작일·기한·꼬리표(새로 만들기)·설명 편집, 기한 지남 안내, 삭제' },
     ],
     actions: [
@@ -432,6 +432,7 @@ export const templates: TemplateInfo[] = [
       '제목·번호·꼬리표 검색, 담당자 얼굴로 거르기, 꼬리표 필터',
       '열 아래 ‘카드 추가’에 제목만 적고 Enter로 연달아 추가',
       '열 머리 오른쪽 끝의 + 로 열 추가 (완료 열 앞에 들어감), 카드 상세에서 새 꼬리표 만들기',
+      '열 머리의 연필 버튼으로 이름 바꾸기·삭제 (카드가 있으면 옮길 열을 고른 뒤 삭제)',
     ],
     folder: 'src/templates/kanban',
     example: {
@@ -459,6 +460,7 @@ export const templates: TemplateInfo[] = [
           },
           { name: 'onDeleteCard', type: '(id) => void | Promise<void>', description: '삭제. 없으면 삭제 버튼을 숨긴다.' },
           { name: 'onCreateColumn', type: '(title) => void | Promise<void>', description: '열 추가. 새 열을 넣은 columns를 다시 넘긴다(addColumn). 없으면 + 버튼을 숨긴다.' },
+          { name: 'onRenameColumn / onDeleteColumn', type: '(id, title) / (id, moveTo | null) => void | Promise<void>', description: '열 이름 바꾸기와 삭제(renameColumn · removeColumn). 지우는 열의 카드는 moveTo 열 맨 끝으로 옮긴다. 없으면 각각 숨긴다.' },
           { name: 'labels / assignees', type: 'string[]', description: '꼬리표 순서(색 순서)와 담당자·검수자 선택지. 카드에만 있는 꼬리표는 뒤에 붙는다.' },
           { name: 'today', type: 'string', description: "기준일 'YYYY-MM-DD' (기한 판정). 기본값 오늘." },
           ...loadProps,
@@ -470,7 +472,7 @@ export const templates: TemplateInfo[] = [
       { name: 'moveCard(cards, id, { status, beforeId, patch })', description: '카드를 옮기고 그 열과 원래 열의 순서를 0부터 다시 매긴다. patch로 담당자·우선순위도 바꾼다.' },
       { name: 'addCard / updateCard / removeCard / nextCardId', description: '새 카드는 열 맨 끝, 상태를 바꾸면 새 열 맨 끝으로. 번호는 OPS-NNN.' },
       { name: 'validateCardDraft(draft, columns)', description: '제목(1~100자)·없는 열·20자 넘는 꼬리표·잘못된 날짜·시작일보다 이른 기한·담당자와 같은 검수자를 막는다.' },
-      { name: 'addColumn(columns, title) / validateColumnTitle', description: '새 열을 완료 열 앞에 col-N id로 넣는다. 빈 이름·20자 초과·같은 이름은 막는다.' },
+      { name: 'addColumn / renameColumn / removeColumn', description: '새 열은 완료 열 앞에 col-N id로. 빈 이름·20자 초과·같은 이름은 막고, 지우는 열의 카드는 고른 열 맨 끝으로 옮긴다. 열이 하나뿐이면 지울 수 없다.' },
       { name: 'wipState(count, limit) / dueState(card, today, columns)', description: '열의 WIP 상태(여유·도달·초과)와 카드의 기한 상태(지남·오늘·임박). 완료 열은 기한을 따지지 않는다.' },
       { name: 'boardLanes / matchesCard', description: '담당자·우선순위별 줄과 검색·필터 조건.' },
     ],
