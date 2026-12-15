@@ -38,7 +38,7 @@ describe('의존 방향', () => {
   })
 
   it('각 템플릿은 자기 폴더와 ui-kit만 import한다', () => {
-    for (const template of ['orders', 'inventory', 'purchases']) {
+    for (const template of ['orders', 'inventory', 'purchases', 'charts', 'schedule', 'kanban']) {
       for (const file of sourceFiles(`templates/${template}`)) {
         const { local, packages } = importsOf(file)
         for (const target of local) expect(target, rel(file)).toMatch(new RegExp(`^(ui-kit/|templates/${template}/)`))

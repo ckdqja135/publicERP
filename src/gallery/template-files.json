@@ -97,5 +97,98 @@
       "구매 요청 등록",
       "아직 구매 요청이 없습니다"
     ]
+  },
+  "charts": {
+    "example": "examples/charts/App.tsx",
+    "files": [
+      "src/templates/charts/BarChart.tsx",
+      "src/templates/charts/ChartCard.tsx",
+      "src/templates/charts/LineChart.tsx",
+      "src/templates/charts/StatTile.tsx",
+      "src/templates/charts/XYFrame.tsx",
+      "src/templates/charts/charts.css",
+      "src/templates/charts/scale.ts",
+      "src/templates/charts/types.ts",
+      "src/ui-kit/Button.tsx",
+      "src/ui-kit/Icon.tsx",
+      "src/ui-kit/Panel.tsx",
+      "src/ui-kit/locale.ts",
+      "src/ui-kit/tokens.css",
+      "src/ui-kit/ui-kit.css"
+    ],
+    "packages": [
+      "react"
+    ],
+    "expectText": [
+      "하반기 매출",
+      "월별 매출",
+      "채널별 매출",
+      "표로 보기"
+    ]
+  },
+  "schedule": {
+    "example": "examples/schedule/App.tsx",
+    "files": [
+      "src/templates/schedule/GanttChart.tsx",
+      "src/templates/schedule/SchedulePage.tsx",
+      "src/templates/schedule/TaskPanel.tsx",
+      "src/templates/schedule/TaskSheet.tsx",
+      "src/templates/schedule/schedule.css",
+      "src/templates/schedule/schedule.ts",
+      "src/templates/schedule/timeline.ts",
+      "src/templates/schedule/types.ts",
+      "src/ui-kit/Button.tsx",
+      "src/ui-kit/Dialog.tsx",
+      "src/ui-kit/Field.tsx",
+      "src/ui-kit/Icon.tsx",
+      "src/ui-kit/Notice.tsx",
+      "src/ui-kit/PageHeader.tsx",
+      "src/ui-kit/StateView.tsx",
+      "src/ui-kit/StatusBadge.tsx",
+      "src/ui-kit/Toolbar.tsx",
+      "src/ui-kit/locale.ts",
+      "src/ui-kit/tokens.css",
+      "src/ui-kit/ui-kit.css"
+    ],
+    "packages": [
+      "react"
+    ],
+    "expectText": [
+      "프로젝트 일정",
+      "요구사항 정리",
+      "API 개발",
+      "작업 추가"
+    ]
+  },
+  "kanban": {
+    "example": "examples/kanban/App.tsx",
+    "files": [
+      "src/templates/kanban/CardPanel.tsx",
+      "src/templates/kanban/CardSheet.tsx",
+      "src/templates/kanban/KanbanBoard.tsx",
+      "src/templates/kanban/KanbanPage.tsx",
+      "src/templates/kanban/board.ts",
+      "src/templates/kanban/kanban.css",
+      "src/templates/kanban/types.ts",
+      "src/ui-kit/Button.tsx",
+      "src/ui-kit/Dialog.tsx",
+      "src/ui-kit/Field.tsx",
+      "src/ui-kit/Icon.tsx",
+      "src/ui-kit/Notice.tsx",
+      "src/ui-kit/PageHeader.tsx",
+      "src/ui-kit/StateView.tsx",
+      "src/ui-kit/Toolbar.tsx",
+      "src/ui-kit/locale.ts",
+      "src/ui-kit/tokens.css",
+      "src/ui-kit/ui-kit.css"
+    ],
+    "packages": [
+      "react"
+    ],
+    "expectText": [
+      "칸반 보드",
+      "OPS-103",
+      "카드 추가"
+    ]
   }
 }

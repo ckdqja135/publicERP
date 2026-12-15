@@ -4,8 +4,22 @@ import { templates } from '../catalog'
 import { paths, type TemplateId } from '../router'
 import { TemplateSketch } from '../TemplateSketch'
 
-const demoHref = { orders: paths.orders(), inventory: paths.inventory(), purchases: paths.purchases() }
-const templateLabel: Record<TemplateId, string> = { orders: 'ORDERS', inventory: 'INVENTORY', purchases: 'PURCHASE' }
+const demoHref: Record<TemplateId, string> = {
+  orders: paths.orders(),
+  inventory: paths.inventory(),
+  purchases: paths.purchases(),
+  charts: paths.reports(),
+  schedule: paths.schedule(),
+  kanban: paths.board(),
+}
+const templateLabel: Record<TemplateId, string> = {
+  orders: 'ORDERS',
+  inventory: 'INVENTORY',
+  purchases: 'PURCHASE',
+  charts: 'CHARTS',
+  schedule: 'SCHEDULE',
+  kanban: 'KANBAN',
+}
 
 const steps = [
   { title: '찾기', text: '필요한 업무 화면을 고릅니다' },

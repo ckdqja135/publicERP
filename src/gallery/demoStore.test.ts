@@ -130,6 +130,74 @@ describe('데모 저장소', () => {
     expect(store.getState().data.purchases).toHaveLength(count)
   })
 
+  it('일정: 작업 추가 → 끌어서 날짜 변경 → 삭제가 저장되고 복원된다', () => {
+    const storage = memoryStorage()
+    const store = createDemoStore(storage, { now: fixedNow })
+    const id = store.createTask({ title: '현장 점검', group: '오픈', status: 'todo', start: '2026-12-20', end: '2026-12-22', dependsOn: ['T-101'] })
+    expect(id).toBe('T-505')
+    store.updateTask(id, { start: '2026-12-21', end: '2026-12-23' })
+
+    const reloaded = createDemoStore(storage, { now: fixedNow })
+    expect(reloaded.getState().data.tasks.find((t) => t.id === id)).toMatchObject({ start: '2026-12-21', end: '2026-12-23', dependsOn: ['T-101'] })
+
+    reloaded.deleteTask('T-101')
+    const tasks = reloaded.getState().data.tasks
+    expect(tasks.some((t) => t.id === 'T-101')).toBe(false)
+    expect(tasks.some((t) => t.dependsOn.includes('T-101'))).toBe(false)
+  })
+
+  it('잘못된 일정 변경(순환 선행 작업, 잘못된 기간)은 저장하지 않는다', () => {
+    const storage = memoryStorage()
+    const store = createDemoStore(storage, { now: fixedNow })
+    // T-102는 T-101을 선행으로 둔다. T-101이 T-102를 선행으로 삼으면 순환이다.
+    expect(() => store.updateTask('T-101', { dependsOn: ['T-102'] })).toThrow('입력 내용을 확인해 주세요.')
+    expect(() => store.updateTask('T-101', { start: '2026-12-20', end: '2026-12-10' })).toThrow('입력 내용을 확인해 주세요.')
+    expect(() => store.updateTask('T-999', { title: '없음' })).toThrow('작업을 찾을 수 없습니다.')
+    expect(storage.data.size).toBe(0)
+  })
+
+  it('일정·보드가 없던 때 저장한 값은 그대로 두고 일정·보드만 목업으로 채운다', () => {
+    const { tasks: _tasks, cards: _cards, ...before } = createSeedData(fixedNow())
+    const saved = { ...before, orders: before.orders.slice(0, 3) }
+    const store = createDemoStore(memoryStorage({ [DEMO_STORAGE_KEY]: JSON.stringify(saved) }), { now: fixedNow })
+    expect(store.getState().modified).toBe(true)
+    expect(store.getState().data.orders).toHaveLength(3)
+    expect(store.getState().data.tasks).toEqual(createSeedData(fixedNow()).tasks)
+    expect(store.getState().data.cards).toEqual(createSeedData(fixedNow()).cards)
+  })
+
+  it('칸반 보드: 카드 추가 → 옮기기 → 수정 → 삭제가 저장되고 복원된다', () => {
+    const storage = memoryStorage()
+    const store = createDemoStore(storage, { now: fixedNow })
+    const id = store.createCard({ title: '창고 동선 점검', status: 'todo', priority: 'high', labels: ['재고'], due: null })
+    expect(id).toBe('OPS-130')
+    store.moveCard(id, { status: 'review', beforeId: 'OPS-108', patch: { assignee: '김서연' } })
+
+    const reloaded = createDemoStore(storage, { now: fixedNow })
+    const review = reloaded.getState().data.cards.filter((c) => c.status === 'review').sort((a, b) => a.order - b.order)
+    expect(review.map((c) => c.id)).toEqual([id, 'OPS-108', 'OPS-110', 'OPS-111'])
+    expect(review[0]).toMatchObject({ assignee: '김서연', updatedAt: fixedNow().toISOString() })
+
+    reloaded.updateCard(id, { title: '창고 동선 점검 (2차)', due: '2026-12-20' })
+    expect(reloaded.getState().data.cards.find((c) => c.id === id)).toMatchObject({ title: '창고 동선 점검 (2차)', status: 'review', order: 0 })
+    reloaded.deleteCard(id)
+    expect(reloaded.getState().data.cards.some((c) => c.id === id)).toBe(false)
+  })
+
+  it('잘못된 카드 변경(빈 제목, 없는 열, 담당자와 같은 검수자, 없는 카드)은 저장하지 않는다', () => {
+    const storage = memoryStorage()
+    const store = createDemoStore(storage, { now: fixedNow })
+    expect(() => store.createCard({ title: ' ', status: 'todo', priority: 'low', labels: [], due: null })).toThrow('입력 내용을 확인해 주세요.')
+    expect(() => store.updateCard('OPS-118', { due: '2026-13-01' })).toThrow('입력 내용을 확인해 주세요.')
+    expect(() => store.moveCard('OPS-118', { status: 'archived', beforeId: null })).toThrow('없는 열입니다.')
+    // OPS-118의 검수자는 최지우: 최지우 줄에 놓거나 담당자를 최지우로 바꿀 수 없다.
+    expect(() => store.moveCard('OPS-118', { status: 'todo', beforeId: null, patch: { assignee: '최지우' } })).toThrow('검수자는 담당자와 다른 사람')
+    expect(() => store.updateCard('OPS-118', { assignee: '최지우' })).toThrow('입력 내용을 확인해 주세요.')
+    expect(() => store.updateCard('OPS-999', { title: '없음' })).toThrow('카드를 찾을 수 없습니다.')
+    expect(() => store.deleteCard('OPS-999')).toThrow('카드를 찾을 수 없습니다.')
+    expect(storage.data.size).toBe(0)
+  })
+
   it('초기화하면 저장된 값을 지우고 원래 목업으로 돌아간다', () => {
     const storage = memoryStorage()
     const store = createDemoStore(storage, { now: fixedNow })

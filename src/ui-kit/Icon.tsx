@@ -38,6 +38,15 @@ const paths = {
   swap: 'M7 4v16M3 8l4-4 4 4M17 20V4m-4 12 4 4 4-4',
   card: 'M5 6h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Zm-2 4h18M7 15h3',
   clock: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17ZM12 7.5V12l3 2',
+  arrowUp: 'M12 19V5m-6 6 6-6 6 6',
+  arrowDown: 'M12 5v14m-6-6 6 6 6-6',
+  minus: 'M5 12h14',
+  table: 'M4 5h16v14H4zM4 10h16M4 15h16M10 10v9',
+  calendar: 'M7 3v3m10-3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z',
+  timeline: 'M4 4v16M8 6h7M11 12h9M8 18h5',
+  kanban: 'M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z',
+  link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
+  diamond: 'M12 3.5 20.5 12 12 20.5 3.5 12Z',
 } as const
 
 export type IconName = keyof typeof paths

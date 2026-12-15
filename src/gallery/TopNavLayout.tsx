@@ -59,12 +59,6 @@ export function TopNavLayout({ navItems, mainRef, variant, bar, children }: TopN
             {navItems.map((item) => (
               <a key={item.href} href={item.href} aria-current={item.current ? 'page' : undefined}>
                 {item.label}
-                {item.badge && (
-                  <span className={`gal-top__badge gal-top__badge--${item.badge.tone ?? 'default'}`}>
-                    <span aria-hidden="true">{item.badge.text}</span>
-                    <span className="erp-visually-hidden">{item.badge.srLabel}</span>
-                  </span>
-                )}
               </a>
             ))}
           </nav>

@@ -9,7 +9,14 @@ import type { DemoData } from '../demoStore'
 import { paths, type TemplateId } from '../router'
 import { TemplatePreview } from '../TemplatePreview'
 
-const demoHref = { orders: paths.orders(), inventory: paths.inventory(), purchases: paths.purchases() }
+const demoHref: Record<TemplateId, string> = {
+  orders: paths.orders(),
+  inventory: paths.inventory(),
+  purchases: paths.purchases(),
+  charts: paths.reports(),
+  schedule: paths.schedule(),
+  kanban: paths.board(),
+}
 
 /** 저장소 경로 → 가져간 프로젝트 안의 경로 (예제는 src/erp/ 아래에 둔다고 가정) */
 const toUserPath = (file: string) => file.replace(/^src\//, 'src/erp/')

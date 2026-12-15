@@ -5,6 +5,19 @@
  * - 실제 API로 바꾼다면 이 파일 대신 서버 호출로 같은 props를 채우면 된다 (README 참고).
  */
 import { createMockInventory } from '../templates/inventory/mockInventory'
+import {
+  addCard,
+  BoardError,
+  defaultColumns,
+  hasDraftErrors as hasCardErrors,
+  moveCard,
+  nextCardId,
+  removeCard,
+  updateCard,
+  validateCardDraft,
+} from '../templates/kanban/board'
+import { createMockBoard } from '../templates/kanban/mockBoard'
+import type { CardDraft, CardMove, KanbanCard } from '../templates/kanban/types'
 import { applyStockMovement, StockMovementError } from '../templates/inventory/stock'
 import type { MovementInput, StockItem, StockMovement } from '../templates/inventory/types'
 import { createMockOrders } from '../templates/orders/mockOrders'
@@ -21,6 +34,17 @@ import {
   updatePurchaseRequest,
   validatePurchaseDraft,
 } from '../templates/purchases/workflow'
+import { createMockSchedule } from '../templates/schedule/mockSchedule'
+import {
+  createTask,
+  hasDraftErrors as hasTaskErrors,
+  nextTaskId,
+  removeTask,
+  ScheduleError,
+  updateTask,
+  validateTaskDraft,
+} from '../templates/schedule/schedule'
+import type { ScheduleTask, TaskDraft } from '../templates/schedule/types'
 import { toDateKey } from '../ui-kit/locale'
 
 export const DEMO_STORAGE_KEY = 'modu-erp:demo-data:v1'
@@ -32,6 +56,10 @@ export interface DemoData {
   stockItems: StockItem[]
   stockMovements: StockMovement[]
   purchases: PurchaseRequest[]
+  /** 일정(간트 차트) 작업 */
+  tasks: ScheduleTask[]
+  /** 칸반 보드 카드 */
+  cards: KanbanCard[]
 }
 
 export interface DemoState {
@@ -56,10 +84,15 @@ export function createSeedData(now: Date): DemoData {
     stockItems: inventory.items,
     stockMovements: inventory.movements,
     purchases: createMockPurchases(now),
+    tasks: createMockSchedule(now),
+    cards: createMockBoard(now),
   }
 }
 
-function isDemoData(value: unknown): value is DemoData {
+/** 일정 작업·보드 카드가 없던 때 저장한 값도 받는다 (읽을 때 목업으로 채운다). */
+type StoredDemoData = Omit<DemoData, 'tasks' | 'cards'> & { tasks?: ScheduleTask[]; cards?: KanbanCard[] }
+
+function isStoredDemoData(value: unknown): value is StoredDemoData {
   if (typeof value !== 'object' || value === null) return false
   const v = value as Record<string, unknown>
   return (
@@ -67,7 +100,9 @@ function isDemoData(value: unknown): value is DemoData {
     Array.isArray(v.orders) &&
     Array.isArray(v.stockItems) &&
     Array.isArray(v.stockMovements) &&
-    Array.isArray(v.purchases)
+    Array.isArray(v.purchases) &&
+    (v.tasks === undefined || Array.isArray(v.tasks)) &&
+    (v.cards === undefined || Array.isArray(v.cards))
   )
 }
 
@@ -80,7 +115,10 @@ export function createDemoStore(storage: DemoStorage | null, options: { now?: ()
       const raw = storage?.getItem(DEMO_STORAGE_KEY)
       if (raw) {
         const parsed: unknown = JSON.parse(raw)
-        if (isDemoData(parsed)) return { data: parsed, modified: true, persistFailed: false }
+        if (isStoredDemoData(parsed)) {
+          const data = { ...parsed, tasks: parsed.tasks ?? createMockSchedule(now()), cards: parsed.cards ?? createMockBoard(now()) }
+          return { data, modified: true, persistFailed: false }
+        }
       }
     } catch {
       // 손상된 값이면 초기 목업으로 시작한다.
@@ -159,6 +197,62 @@ export function createDemoStore(storage: DemoStorage | null, options: { now?: ()
       const actor = action.type === 'approve' || action.type === 'reject' ? DEMO_APPROVER : request.requester
       const updated = applyPurchaseAction(request, action, { actor, at: now().toISOString() })
       commit({ ...state.data, purchases: state.data.purchases.map((p) => (p.id === id ? updated : p)) })
+    },
+
+    /** 새 작업을 만들고 번호를 돌려준다. */
+    createTask(draft: TaskDraft): string {
+      const tasks = state.data.tasks
+      if (hasTaskErrors(validateTaskDraft(draft, { tasks }))) throw new ScheduleError('입력 내용을 확인해 주세요.')
+      const task = createTask(draft, { id: nextTaskId(tasks), at: now().toISOString() })
+      commit({ ...state.data, tasks: [...tasks, task] })
+      return task.id
+    },
+
+    /** 작업 수정. 끌어서 날짜만 바꿀 때는 start·end만 넘어온다. */
+    updateTask(id: string, changes: Partial<TaskDraft>) {
+      const tasks = state.data.tasks
+      const task = tasks.find((t) => t.id === id)
+      if (!task) throw new ScheduleError('작업을 찾을 수 없습니다.')
+      const updated = updateTask(task, changes, { at: now().toISOString() })
+      if (hasTaskErrors(validateTaskDraft(updated, { tasks, id }))) throw new ScheduleError('입력 내용을 확인해 주세요.')
+      commit({ ...state.data, tasks: tasks.map((t) => (t.id === id ? updated : t)) })
+    },
+
+    deleteTask(id: string) {
+      if (!state.data.tasks.some((t) => t.id === id)) throw new ScheduleError('작업을 찾을 수 없습니다.')
+      commit({ ...state.data, tasks: removeTask(state.data.tasks, id) })
+    },
+
+    /** 새 카드를 그 열 맨 끝에 만들고 번호를 돌려준다. */
+    createCard(draft: CardDraft): string {
+      const cards = state.data.cards
+      if (hasCardErrors(validateCardDraft(draft, defaultColumns))) throw new BoardError('입력 내용을 확인해 주세요.')
+      const id = nextCardId(cards)
+      commit({ ...state.data, cards: addCard(cards, draft, { id, at: now().toISOString() }) })
+      return id
+    },
+
+    updateCard(id: string, changes: Partial<CardDraft>) {
+      const next = updateCard(state.data.cards, id, changes, { at: now().toISOString() })
+      const card = next.find((c) => c.id === id)
+      if (card && hasCardErrors(validateCardDraft(card, defaultColumns))) throw new BoardError('입력 내용을 확인해 주세요.')
+      commit({ ...state.data, cards: next })
+    },
+
+    /** 끌어서 옮기기: 열(상태)·순서, 줄로 나눠 볼 때는 담당자·우선순위도 바뀐다. */
+    moveCard(id: string, move: CardMove) {
+      if (!defaultColumns.some((c) => c.id === move.status)) throw new BoardError('없는 열입니다.')
+      const next = moveCard(state.data.cards, id, move, { at: now().toISOString() })
+      // 담당자 줄에 놓아 담당자가 검수자와 같아지는 경우처럼 규칙에 어긋나면 저장하지 않는다.
+      const card = next.find((c) => c.id === id)
+      const problem = card ? Object.values(validateCardDraft(card, defaultColumns))[0] : undefined
+      if (problem) throw new BoardError(problem)
+      commit({ ...state.data, cards: next })
+    },
+
+    deleteCard(id: string) {
+      if (!state.data.cards.some((c) => c.id === id)) throw new BoardError('카드를 찾을 수 없습니다.')
+      commit({ ...state.data, cards: removeCard(state.data.cards, id) })
     },
 
     /** 저장된 변경을 지우고 처음 목업 상태로 되돌린다. */

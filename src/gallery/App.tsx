@@ -7,17 +7,24 @@ import { Notice } from '../ui-kit/Notice'
 import { PageHeader } from '../ui-kit/PageHeader'
 import { StateView } from '../ui-kit/StateView'
 import { StatusBadge } from '../ui-kit/StatusBadge'
+import { mockMonthlyTargets } from '../templates/charts/mockSales'
+import type { ReportPeriod } from '../templates/charts/report'
+import { ReportPage } from '../templates/charts/ReportPage'
 import { InventoryPage } from '../templates/inventory/InventoryPage'
 import type { StockListQuery } from '../templates/inventory/query'
-import { countStockLevels } from '../templates/inventory/stock'
+import { mockBoardAssignees, mockBoardLabels } from '../templates/kanban/mockBoard'
+import { KanbanPage, type BoardView } from '../templates/kanban/KanbanPage'
 import { OrderDetailPage } from '../templates/orders/OrderDetailPage'
 import { OrderListPage } from '../templates/orders/OrderListPage'
-import { countOrdersByStatus, type OrderListQuery } from '../templates/orders/query'
+import type { OrderListQuery } from '../templates/orders/query'
 import { PurchaseDetailPage } from '../templates/purchases/PurchaseDetailPage'
 import { PurchaseFormPage } from '../templates/purchases/PurchaseFormPage'
 import { PurchaseListPage } from '../templates/purchases/PurchaseListPage'
-import { countPurchasesByStatus, type PurchaseListQuery } from '../templates/purchases/query'
+import type { PurchaseListQuery } from '../templates/purchases/query'
+import { mockAssignees, mockScheduleGroups } from '../templates/schedule/mockSchedule'
+import { SchedulePage, type ScheduleView } from '../templates/schedule/SchedulePage'
 import { getTemplate } from './catalog'
+import { getDemoSales } from './demoSales'
 import { DEMO_REQUESTER, type DemoData, type DemoStore } from './demoStore'
 import { DashboardPage } from './pages/DashboardPage'
 import { GalleryHomePage } from './pages/GalleryHomePage'
@@ -31,11 +38,14 @@ interface ListQueries {
   orders?: Partial<OrderListQuery>
   inventory?: Partial<StockListQuery>
   purchases?: Partial<PurchaseListQuery>
+  schedule?: Partial<ScheduleView>
+  board?: Partial<BoardView>
+  reportPeriod?: ReportPeriod
 }
 
-/** 같은 화면 안에서 선택만 바뀌는 경로(재고 품목 선택)는 같은 화면으로 본다. */
+/** 같은 화면 안에서 선택만 바뀌는 경로(재고 품목·일정 작업·보드 카드 선택)는 같은 화면으로 본다. */
 function pageKey(route: Route) {
-  return route.name === 'inventory' ? 'inventory' : JSON.stringify(route)
+  return route.name === 'inventory' || route.name === 'schedule' || route.name === 'board' ? route.name : JSON.stringify(route)
 }
 
 const DEMO_APPROVAL_NOTE = '데모 시뮬레이션: 권한 확인 없이 누구나 승인·반려할 수 있으며, 승인해도 발주는 만들어지지 않습니다.'
@@ -49,6 +59,8 @@ export function App({ store }: { store: DemoStore }) {
   // 다른 화면으로 넘어간 뒤 보여줄 처리 결과 (그 경로를 벗어나면 사라진다)
   const [flash, setFlash] = useState<{ path: string; message: string } | null>(null)
   const [resetOpen, setResetOpen] = useState(false)
+  // 판매 목업의 기준 시각 (앱을 연 시점)
+  const [now] = useState(() => new Date())
   const mainRef = useRef<HTMLElement>(null)
 
   const currentPageKey = pageKey(route)
@@ -64,7 +76,10 @@ export function App({ store }: { store: DemoStore }) {
 
   const isDemo = !['gallery', 'template', 'not-found'].includes(route.name)
   const data: DemoData =
-    simulation === 'empty' ? { ...state.data, orders: [], stockItems: [], stockMovements: [], purchases: [] } : state.data
+    simulation === 'empty'
+      ? { ...state.data, orders: [], stockItems: [], stockMovements: [], purchases: [], tasks: [], cards: [] }
+      : state.data
+  const sales = simulation === 'empty' ? [] : getDemoSales(now)
   const load = {
     loading: simulation === 'loading',
     error: simulation === 'error' ? SIMULATED_LOAD_ERROR : null,
@@ -79,13 +94,6 @@ export function App({ store }: { store: DemoStore }) {
     <K extends keyof ListQueries>(key: K) =>
     (query: NonNullable<ListQueries[K]>) =>
       setListQueries((prev) => ({ ...prev, [key]: query }))
-
-  // 메뉴 배지: 목업 데이터에서 바로 계산하므로 상태를 바꾸면 즉시 바뀐다.
-  const orderCounts = countOrdersByStatus(state.data.orders)
-  const toShip = orderCounts.paid + orderCounts.preparing
-  const stockLevels = countStockLevels(state.data.stockItems)
-  const lowStock = stockLevels.low + stockLevels.out
-  const waitingApproval = countPurchasesByStatus(state.data.purchases).submitted
 
   const sections: NavSection[] = [
     {
@@ -103,27 +111,12 @@ export function App({ store }: { store: DemoStore }) {
       title: 'DEMO · 목업 데이터',
       items: [
         { label: '대시보드', href: paths.dashboard(), icon: 'home', current: route.name === 'dashboard' },
-        {
-          label: '주문 관리',
-          href: paths.orders(),
-          icon: 'cart',
-          current: route.name === 'orders' || route.name === 'order',
-          badge: { text: String(toShip), srLabel: `출고 대기 ${toShip}건` },
-        },
-        {
-          label: '상품·재고',
-          href: paths.inventory(),
-          icon: 'box',
-          current: route.name === 'inventory',
-          badge: { text: String(lowStock), srLabel: `안전재고 미만 ${lowStock}건`, tone: lowStock > 0 ? 'warning' : 'default' },
-        },
-        {
-          label: '구매 요청·승인',
-          href: paths.purchases(),
-          icon: 'file',
-          current: route.name.startsWith('purchase'),
-          badge: { text: String(waitingApproval), srLabel: `승인 대기 ${waitingApproval}건` },
-        },
+        { label: '주문 관리', href: paths.orders(), icon: 'cart', current: route.name === 'orders' || route.name === 'order' },
+        { label: '상품·재고', href: paths.inventory(), icon: 'box', current: route.name === 'inventory' },
+        { label: '구매 요청·승인', href: paths.purchases(), icon: 'file', current: route.name.startsWith('purchase') },
+        { label: '판매 실적', href: paths.reports(), icon: 'barChart', current: route.name === 'reports' },
+        { label: '프로젝트 일정', href: paths.schedule(), icon: 'timeline', current: route.name === 'schedule' },
+        { label: '칸반 보드', href: paths.board(), icon: 'kanban', current: route.name === 'board' },
       ],
     },
   ]
@@ -260,6 +253,61 @@ export function App({ store }: { store: DemoStore }) {
         />
       )
       break
+    case 'reports':
+      breadcrumb = [demoRoot, { label: '판매 실적' }]
+      content = (
+        <ReportPage
+          {...load}
+          records={sales}
+          monthlyTargets={mockMonthlyTargets}
+          initialPeriod={listQueries.reportPeriod}
+          onPeriodChange={(reportPeriod) => setListQueries((prev) => ({ ...prev, reportPeriod }))}
+        />
+      )
+      break
+    case 'schedule':
+      breadcrumb = [
+        demoRoot,
+        ...(route.taskId ? [{ label: '프로젝트 일정', href: paths.schedule() }, { label: route.taskId }] : [{ label: '프로젝트 일정' }]),
+      ]
+      content = (
+        <SchedulePage
+          {...load}
+          tasks={data.tasks}
+          selectedTaskId={route.taskId}
+          onSelectTask={(id) => go(paths.schedule(id))}
+          onCreateTask={(draft) => save(() => store.createTask(draft))}
+          onUpdateTask={(id, changes) => save(() => store.updateTask(id, changes))}
+          onDeleteTask={(id) => save(() => store.deleteTask(id))}
+          groups={mockScheduleGroups}
+          assignees={mockAssignees}
+          initialView={listQueries.schedule}
+          onViewChange={remember('schedule')}
+        />
+      )
+      break
+    case 'board':
+      breadcrumb = [
+        demoRoot,
+        ...(route.cardId ? [{ label: '칸반 보드', href: paths.board() }, { label: route.cardId }] : [{ label: '칸반 보드' }]),
+      ]
+      content = (
+        <KanbanPage
+          {...load}
+          cards={data.cards}
+          labels={mockBoardLabels}
+          assignees={mockBoardAssignees}
+          selectedCardId={route.cardId}
+          onSelectCard={(id) => go(paths.board(id))}
+          onCreateCard={(draft) => save(() => store.createCard(draft))}
+          onUpdateCard={(id, changes) => save(() => store.updateCard(id, changes))}
+          onMoveCard={(id, move) => save(() => store.moveCard(id, move))}
+          onDeleteCard={(id) => save(() => store.deleteCard(id))}
+          initialView={listQueries.board}
+          onViewChange={remember('board')}
+        />
+      )
+      break
     case 'not-found':
       breadcrumb = [{ label: '찾을 수 없는 화면' }]
       content = (
@@ -348,7 +396,7 @@ export function App({ store }: { store: DemoStore }) {
         }}
       >
         <p>
-          이 브라우저에 저장된 주문 상태 변경, 입고·출고, 구매 요청 변경 내용을 모두 지우고 처음 목업 데이터로 되돌립니다. 되돌린
+          이 브라우저에 저장된 주문 상태 변경, 입고·출고, 구매 요청, 일정과 보드 카드 변경 내용을 모두 지우고 처음 목업 데이터로 되돌립니다. 되돌린
           뒤에는 지운 변경 내용을 복구할 수 없습니다.
         </p>
       </ConfirmDialog>

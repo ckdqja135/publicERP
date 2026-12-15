@@ -4,8 +4,8 @@
  */
 import { useSyncExternalStore } from 'react'
 
-export type TemplateId = 'orders' | 'inventory' | 'purchases'
-export const templateIds: TemplateId[] = ['orders', 'inventory', 'purchases']
+export type TemplateId = 'orders' | 'inventory' | 'purchases' | 'charts' | 'schedule' | 'kanban'
+export const templateIds: TemplateId[] = ['orders', 'inventory', 'purchases', 'charts', 'schedule', 'kanban']
 
 export type Route =
   | { name: 'gallery' }
@@ -18,6 +18,9 @@ export type Route =
   | { name: 'purchase-new' }
   | { name: 'purchase'; id: string }
   | { name: 'purchase-edit'; id: string }
+  | { name: 'reports' }
+  | { name: 'schedule'; taskId: string | null }
+  | { name: 'board'; cardId: string | null }
   | { name: 'not-found' }
 
 function isTemplateId(value: string | undefined): value is TemplateId {
@@ -57,6 +60,9 @@ export function parseRoute(path: string): Route {
       if (d === undefined) return { name: 'purchase', id: c }
       if (d === 'edit' && parts.length === 4) return { name: 'purchase-edit', id: c }
     }
+    if (b === 'reports' && parts.length === 2) return { name: 'reports' }
+    if (b === 'schedule' && parts.length <= 3) return { name: 'schedule', taskId: c ?? null }
+    if (b === 'board' && parts.length <= 3) return { name: 'board', cardId: c ?? null }
   }
   return { name: 'not-found' }
 }
@@ -74,6 +80,9 @@ export const paths = {
   purchaseNew: () => '#/demo/purchases/new',
   purchase: (id: string) => `#/demo/purchases/${encodeURIComponent(id)}`,
   purchaseEdit: (id: string) => `#/demo/purchases/${encodeURIComponent(id)}/edit`,
+  reports: () => '#/demo/reports',
+  schedule: (taskId?: string | null) => (taskId ? `#/demo/schedule/${encodeURIComponent(taskId)}` : '#/demo/schedule'),
+  board: (cardId?: string | null) => (cardId ? `#/demo/board/${encodeURIComponent(cardId)}` : '#/demo/board'),
 }
 
 export function navigate(href: string) {

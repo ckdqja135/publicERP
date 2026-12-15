@@ -4,9 +4,12 @@
  *   예제 파일의 실제 import와 같은지 검사하고, scripts/verify-standalone.mjs가 빈 프로젝트에 복사해 빌드해 본다.
  * - 최소 사용 예제는 examples/ 의 실제 파일을 그대로 보여준다.
  */
+import chartsExample from '../../examples/charts/App.tsx?raw'
 import inventoryExample from '../../examples/inventory/App.tsx?raw'
+import kanbanExample from '../../examples/kanban/App.tsx?raw'
 import ordersExample from '../../examples/orders-list/App.tsx?raw'
 import purchasesExample from '../../examples/purchases/App.tsx?raw'
+import scheduleExample from '../../examples/schedule/App.tsx?raw'
 import type { IconName } from '../ui-kit/Icon'
 import type { TemplateId } from './router'
 import manifest from './template-files.json'
@@ -264,6 +267,217 @@ export const templates: TemplateInfo[] = [
       'ui-kit/locale.ts, ui-kit/tokens.css — 형식·문구·디자인 토큰',
     ],
     caution: '데모의 승인·반려는 화면 동작을 보여주기 위한 시뮬레이션입니다. 권한 인증과 자동 발주는 구현되어 있지 않습니다.',
+  },
+  {
+    id: 'charts',
+    name: '차트·통계 지표',
+    icon: 'barChart',
+    summary: '지표 칸, 선·막대·순위·비중·목표 막대, 히트맵을 한 벌로 쓰는 차트 컴포넌트와 판매 실적 리포트 화면',
+    useCase:
+      '매출·주문·재고 같은 숫자를 기간별로 보고하는 화면용입니다. 컴포넌트만 골라 대시보드에 넣거나, 판매 실적 리포트 화면을 통째로 쓸 수 있습니다.',
+    designFocus:
+      '읽히는 차트: 한 줄 기간 필터가 모든 숫자를 함께 바꾸고, 변화는 색과 화살표·부호로, 계열은 범례와 이름으로 구분합니다. 모든 차트에 키보드로 읽는 툴팁과 ‘표로 보기’가 있습니다.',
+    screens: [
+      { name: '판매 실적 리포트', description: '기간(7일·30일·13주·12개월) 필터, 지표 4개와 이전 기간 대비, 매출 추이, 채널 비중·채널별 매출, 목표 달성률, 분류별 매출, 요일·시간대 히트맵' },
+      { name: '차트 컴포넌트', description: 'StatTile · LineChart · BarChart · RankedBars · ShareBar · Meter · Heatmap · ChartCard' },
+    ],
+    actions: [
+      '기간을 바꾸면 지표·차트·표가 같은 기간으로 함께 바뀜',
+      '이전 기간(12개월은 전년 같은 기간) 대비 변화를 화살표·부호·색으로 표시',
+      '선·막대·히트맵에 마우스나 화살표 키로 값 읽기 (세로선과 툴팁)',
+      '차트마다 ‘표로 보기’로 모든 값을 표로 전환',
+      '라이브러리 없이 SVG·CSS로 그려 화면 폭에 맞게 늘어남',
+    ],
+    folder: 'src/templates/charts',
+    example: {
+      path: manifest.charts.example,
+      code: chartsExample,
+      title: '지표 칸 + 선 차트 + 막대 차트',
+      note: '리포트 화면 전체를 쓰려면 src/templates/charts 폴더(*.test.ts, mockSales.ts 제외)와 src/ui-kit 폴더를 복사하고 charts.css를 import하세요. 판매 기록을 SalesRecord 모양으로 넘기면 됩니다.',
+    },
+    files: manifest.charts.files,
+    packages: manifest.charts.packages,
+    components: [
+      {
+        name: 'LineChart · BarChart',
+        file: 'LineChart.tsx · BarChart.tsx',
+        props: [
+          { name: 'labels', type: 'string[]', description: 'x축 라벨. 계열의 values와 개수가 같다.' },
+          { name: 'series', type: 'ChartSeries[]', description: '{ name, values, color }. color는 1~6(계열 색 순서), accent(계열 하나), muted(비교용 회색). BarChart는 여러 계열을 아래부터 쌓는다.' },
+          { name: 'formatValue', type: '(value: number) => string', description: '툴팁·끝 라벨의 값 형식 (예: formatCompactWon).' },
+          { name: 'summary', type: 'string', description: '스크린리더용 한 줄 요약.' },
+          { name: 'titles / formatTick / height / partialLast', type: '선택', description: '툴팁 제목, 세로축 형식(기본: 만·억 자동), 높이(기본 220), 마지막 구간 집계 중 표시.' },
+        ],
+      },
+      {
+        name: 'StatTile',
+        file: 'StatTile.tsx',
+        props: [
+          { name: 'label / value', type: 'string', description: '이름과 형식화한 값.' },
+          { name: 'change', type: 'number | null', description: '이전 기간 대비 변화율(0.12 = 12%). null이면 ‘비교할 이전 값 없음’.' },
+          { name: 'goodDirection', type: "'up' | 'down'", description: "늘어나는 게 좋은 값이면 'up'(기본), 취소율처럼 줄어드는 게 좋으면 'down'. 색이 바뀐다." },
+          { name: 'changeUnit / changeLabel / trend / size', type: '선택', description: "'%p'(비율의 차이), 비교 기준 문구, 작은 추이 선, 'lg'(대표 숫자)." },
+        ],
+      },
+      {
+        name: 'ReportPage',
+        file: 'ReportPage.tsx',
+        props: [
+          { name: 'records', type: 'SalesRecord[]', description: '판매 기록(주문 한 건 = 한 줄). 취소 주문은 cancelled: true.' },
+          { name: 'monthlyTargets', type: 'Record<string, number>', description: '채널별 월 목표. 없으면 목표 달성률 카드를 숨긴다.' },
+          { name: 'channels', type: 'string[]', description: '채널 색 순서. 없으면 전체 매출이 큰 순서.' },
+          { name: 'today', type: 'string', description: "기준일 'YYYY-MM-DD'. 집계는 전날까지. 기본값 오늘." },
+          { name: 'initialPeriod / onPeriodChange', type: 'ReportPeriod', description: "'7d' | '30d' | '13w' | '12m'. 기간을 바깥에 보관할 때." },
+          ...loadProps,
+        ],
+      },
+    ],
+    rules: [
+      { name: 'buildSalesReport(records, { period, end })', description: '기간·비교 기간의 합계, 구간별 추이, 채널·분류별 합계, 요일×시간 주문 수. 서버 집계에도 같은 규칙을 쓸 수 있다.' },
+      { name: 'reportBuckets(period, end)', description: '기간을 일·주·월 구간으로 나누고 같은 모양의 비교 기간을 만든다.' },
+      { name: 'niceTicks(max) / axisFormatter(top)', description: '0부터의 깔끔한 눈금과, 한 축 안에서 단위(만·억)를 섞지 않는 라벨 형식.' },
+      { name: 'changeRatio / formatChange / formatCompactWon', description: '변화율 계산과 표기(+12.3%, −0.8%p), 금액 줄임(1.23억 원).' },
+      { name: 'goalAttainment(channels, monthlyTargets, days)', description: '월 목표를 기간 일수로 환산한 달성률.' },
+    ],
+    customize: [
+      'charts.css 맨 위 — 계열 색(--chr-1~6, 순서 유지), 비교용 회색, 히트맵 단계 색, 강조색(--chr-accent)',
+      'report.ts — 기간 종류(reportPeriods), 매출에서 뺄 주문 규칙',
+      'ReportPage.tsx — 목표 달성률 상태 기준(goalTone), 카드 구성',
+      'ui-kit/locale.ts — 시간대(요일·시각 계산), 날짜·통화 형식',
+    ],
+    caution: '데모의 판매 기록은 오늘 날짜를 기준으로 만든 목업이며 주문 관리 데모와 이어져 있지 않습니다. 목표 금액도 데모용 값입니다.',
+  },
+  {
+    id: 'schedule',
+    name: '일정·간트 차트',
+    icon: 'timeline',
+    summary: '작업을 묶음별로 모아 타임라인 막대로 보고, 끌어서 일정을 바꾸며 선행 작업을 화살표로 잇는 화면',
+    useCase:
+      '프로젝트·공정·이전 같은 일정 관리용입니다. Notion·Jira 타임라인처럼 왼쪽 목록과 오른쪽 막대를 함께 보며, 막대를 끌어 날짜를 바꾸고 상세 패널에서 담당·상태·선행 작업을 고칩니다.',
+    designFocus:
+      '바로 고치는 타임라인: 막대 끌기·양 끝 늘이기, 키보드(← → / Shift)로 같은 조작, 지연·선행 작업 충돌을 아이콘·경고 화살표·안내로 보여주고, 저장 실패 시 막대를 원래 자리로 돌립니다.',
+    screens: [
+      { name: '타임라인', description: '묶음 접기·펼치기와 진행률, 일·주·월 보기, 오늘 선, 주말 음영, 선행 작업 화살표, 날짜 미정 작업' },
+      { name: '작업 상세 패널', description: '이름·묶음·담당·상태·일정·마일스톤·선행 작업 편집, 지연·충돌 안내, 삭제' },
+    ],
+    actions: [
+      '막대를 끌어 일정 옮기기, 양 끝을 끌어 시작일·종료일 바꾸기 (하루 단위)',
+      '선행 작업을 화살표로 잇고, 먼저 시작하면 경고 색 화살표와 안내',
+      '작업 이름·번호 검색, 담당자·상태(지연 포함) 필터, 일·주·월 보기와 ‘오늘’',
+      '날짜 미정 작업은 타임라인의 그 줄을 눌러 바로 일정 정하기',
+      '선행 작업이 돌고 도는 관계(순환)·잘못된 기간은 저장 전에 막음',
+    ],
+    folder: 'src/templates/schedule',
+    example: {
+      path: manifest.schedule.example,
+      code: scheduleExample,
+      title: '작업 목록 + 타임라인 + 상세 편집',
+      note: '작업 저장·수정·삭제는 createTask · updateTask · removeTask 순수 함수로 끝납니다. 서버를 쓴다면 세 콜백에서 API를 호출하고 Promise를 돌려주세요.',
+    },
+    files: manifest.schedule.files,
+    packages: manifest.schedule.packages,
+    components: [
+      {
+        name: 'SchedulePage',
+        file: 'SchedulePage.tsx',
+        props: [
+          { name: 'tasks', type: 'ScheduleTask[]', description: '작업 전체.' },
+          { name: 'selectedTaskId / onSelectTask', type: 'string | null / (id | null) => void', description: '상세 패널에 열린 작업. 주소(URL)와 연결하려면 바깥에서 관리한다.' },
+          { name: 'onCreateTask', type: '(draft) => string | void | Promise<…>', description: '새 작업 저장. 만든 작업의 id를 돌려주면 그 작업을 연다.' },
+          {
+            name: 'onUpdateTask',
+            type: '(id, changes) => void | Promise<void>',
+            description: '수정과 끌어서 날짜 바꾸기. 서버 저장 지점. 예외가 나면 메시지를 보여주고 막대를 되돌린다.',
+          },
+          { name: 'onDeleteTask', type: '(id) => void | Promise<void>', description: '삭제. 없으면 삭제 버튼을 숨긴다.' },
+          { name: 'groups / assignees', type: 'string[]', description: '묶음 순서와 담당자 선택지. 없으면 작업에서 모은다.' },
+          { name: 'today', type: 'string', description: "기준일 'YYYY-MM-DD' (오늘 선·지연 판정). 기본값 오늘." },
+          ...loadProps,
+          { name: 'initialView / onViewChange', type: 'ScheduleView', description: '검색·담당자·상태 필터와 보기 단위를 바깥에 보관할 때.' },
+        ],
+      },
+    ],
+    rules: [
+      { name: 'validateTaskDraft(draft, { tasks, id })', description: '이름·묶음·기간 검증, 자기 자신·없는 작업·순환 선행 작업을 막는다.' },
+      { name: 'findDependencyConflicts(tasks)', description: '선행 작업이 끝나기 전에 시작하는 작업 목록 (끝나야 시작 관계).' },
+      { name: 'shiftDates / resizeDates', description: '기간째 옮기기와 한쪽 끝 바꾸기 (최소 1일, 마일스톤은 위치만).' },
+      { name: 'createTask / updateTask / removeTask / nextTaskId', description: '저장할 작업 만들기, 바꾸기, 지우기(다른 작업의 선행 작업에서도 뺀다), 번호 T-NNN.' },
+      { name: 'timelineRange / timelineScale', description: '작업과 오늘을 담는 표시 범위와 일·주·월 눈금.' },
+    ],
+    customize: [
+      'schedule.css — 막대 색(상태별), 목록 폭(--gnt-list), 행 높이(--gnt-row, GanttChart의 ROW_HEIGHT와 함께)',
+      'timeline.ts — 보기 단위별 하루 폭(zoomOptions), 앞뒤 여유',
+      'schedule.ts — 상태 이름(taskStatusMeta), 선행 작업 규칙(끝나야 시작), 검증',
+      'ui-kit/locale.ts, ui-kit/tokens.css — 형식·문구·디자인 토큰',
+    ],
+    caution: '데모 일정은 오늘 날짜를 기준으로 만든 목업이며, 지연 1개·선행 작업 충돌 1개·날짜 미정 2개를 일부러 넣었습니다.',
+  },
+  {
+    id: 'kanban',
+    name: '칸반 보드',
+    icon: 'kanban',
+    summary: '할 일 · 진행 중 · 검토 중 · 완료 열에 카드를 두고, 끌어서 상태와 순서를 바꾸는 칸반 보드',
+    useCase:
+      '팀 업무, 요청 처리, 개선 과제처럼 단계를 거쳐 끝나는 일을 관리합니다. Notion·Jira 보드처럼 카드를 끌어 열을 옮기고, 담당자·우선순위별 줄(스윔레인)로 나눠 보며, 카드를 눌러 옆 서랍에서 자세히 고칩니다.',
+    designFocus:
+      '한눈에 보이는 막힘: 열마다 진행 중 업무 제한(WIP)과 초과 경고, 기한 지남·오늘까지·임박을 아이콘과 문구로 표시합니다. 끌기는 마우스·터치(길게 누르기)·키보드(Space로 들고 방향키) 모두 되고, 저장에 실패하면 카드를 원래 자리로 돌립니다.',
+    screens: [
+      { name: '보드', description: '상태별 열(접기·펼치기, 카드 수, WIP 한도), 담당자·우선순위별 줄, 열 아래 빠른 추가' },
+      { name: '카드 상세 서랍', description: '제목·상태·우선순위·담당자·검수자·시작일·기한·꼬리표·설명 편집, 기한 지남 안내, 삭제' },
+    ],
+    actions: [
+      '카드를 끌어 다른 열·자리로 옮기기 (터치는 길게 누른 뒤 끌기, 보드 가장자리에서 자동 스크롤)',
+      '키보드: 카드에서 Space로 들고 ↑↓ 자리, ←→ 열을 바꾼 뒤 Space로 놓기, Esc 취소',
+      '줄로 나눠 볼 때 다른 줄에 놓으면 담당자·우선순위도 함께 바뀜',
+      '제목·번호·꼬리표 검색, 담당자 얼굴로 거르기, 꼬리표 필터',
+      '열 아래 ‘카드 추가’에 제목만 적고 Enter로 연달아 추가',
+    ],
+    folder: 'src/templates/kanban',
+    example: {
+      path: manifest.kanban.example,
+      code: kanbanExample,
+      title: '보드 + 끌어서 옮기기 + 상세 편집',
+      note: '카드 추가·수정·옮기기·삭제는 addCard · updateCard · moveCard · removeCard 순수 함수로 끝납니다. 서버를 쓴다면 네 콜백에서 API를 호출하고 Promise를 돌려주세요.',
+    },
+    files: manifest.kanban.files,
+    packages: manifest.kanban.packages,
+    components: [
+      {
+        name: 'KanbanPage',
+        file: 'KanbanPage.tsx',
+        props: [
+          { name: 'cards', type: 'KanbanCard[]', description: '카드 전체.' },
+          { name: 'columns', type: 'BoardColumn[]', description: '열(상태) 목록과 WIP 한도. 기본값: 할 일 · 진행 중(4) · 검토 중(3) · 완료.' },
+          { name: 'selectedCardId / onSelectCard', type: 'string | null / (id | null) => void', description: '상세 서랍에 열린 카드. 주소(URL)와 연결하려면 바깥에서 관리한다.' },
+          { name: 'onCreateCard', type: '(draft) => string | void | Promise<…>', description: '새 카드 저장 (서랍과 빠른 추가).' },
+          { name: 'onUpdateCard', type: '(id, changes) => void | Promise<void>', description: '카드 내용 수정.' },
+          {
+            name: 'onMoveCard',
+            type: '(id, { status, beforeId, patch? }) => void | Promise<void>',
+            description: '끌어서 옮기기. beforeId 카드 앞(null이면 열 끝)에 넣는다. 예외가 나면 메시지를 보여주고 카드를 되돌린다.',
+          },
+          { name: 'onDeleteCard', type: '(id) => void | Promise<void>', description: '삭제. 없으면 삭제 버튼을 숨긴다.' },
+          { name: 'labels / assignees', type: 'string[]', description: '꼬리표 순서(색 순서)와 담당자·검수자 선택지. 없으면 카드에서 모은다.' },
+          { name: 'today', type: 'string', description: "기준일 'YYYY-MM-DD' (기한 판정). 기본값 오늘." },
+          ...loadProps,
+          { name: 'initialView / onViewChange', type: 'BoardView', description: '검색·담당자·꼬리표 필터와 줄 나누기를 바깥에 보관할 때.' },
+        ],
+      },
+    ],
+    rules: [
+      { name: 'moveCard(cards, id, { status, beforeId, patch })', description: '카드를 옮기고 그 열과 원래 열의 순서를 0부터 다시 매긴다. patch로 담당자·우선순위도 바꾼다.' },
+      { name: 'addCard / updateCard / removeCard / nextCardId', description: '새 카드는 열 맨 끝, 상태를 바꾸면 새 열 맨 끝으로. 번호는 OPS-NNN.' },
+      { name: 'validateCardDraft(draft, columns)', description: '제목(1~100자)·없는 열·잘못된 날짜·시작일보다 이른 기한·담당자와 같은 검수자를 막는다.' },
+      { name: 'wipState(count, limit) / dueState(card, today, columns)', description: '열의 WIP 상태(여유·도달·초과)와 카드의 기한 상태(지남·오늘·임박). 완료 열은 기한을 따지지 않는다.' },
+      { name: 'boardLanes / matchesCard', description: '담당자·우선순위별 줄과 검색·필터 조건.' },
+    ],
+    customize: [
+      'board.ts — 열 이름과 WIP 한도(defaultColumns), 우선순위 이름·아이콘(priorityMeta), 카드 번호 앞글자',
+      'kanban.css 맨 위 — 꼬리표·얼굴 색(--kb-hue-1~6), 열 폭(--kb-col-min), 열 바탕색',
+      'KanbanBoard.tsx — 끌기 시작 거리, 터치 길게 누르기 시간, 자동 스크롤 폭',
+      'ui-kit/locale.ts, ui-kit/tokens.css — 형식·문구·디자인 토큰',
+    ],
+    caution: '데모 보드는 오늘 날짜를 기준으로 만든 목업입니다. 기한 지남 1장, 오늘까지 1장을 넣었고, 진행 중·검토 중 열은 WIP 한도에 꽉 차 있어 카드를 하나 더 넣으면 초과 경고가 보입니다.',
   },
 ]
 

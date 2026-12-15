@@ -1,0 +1,810 @@
+/*
+ * 일정(간트 차트) 템플릿 전용 스타일.
+ * 막대 색은 상태로 나눈다: 할 일(옅은 강조색), 진행 중(강조색), 완료(회색). 강조색은 ui-kit의 주요 색을 따른다.
+ * 목록 폭은 --gnt-list, 행 높이는 --gnt-row (GanttChart의 ROW_HEIGHT와 같게)로 정한다.
+ */
+.gnt-page {
+  --gnt-accent: var(--erp-color-primary);
+  /* 완료 막대: 바탕과 3:1 이상 차이 나는 회색 */
+  --gnt-done: color-mix(in srgb, var(--erp-color-text-subtle) 75%, var(--erp-color-surface));
+}
+
+/* ---------- 검색·보기 ---------- */
+.gnt-toolbar,
+.gnt-viewbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--erp-space-2) var(--erp-space-3);
+}
+.gnt-toolbar .erp-search {
+  flex: 0 1 280px;
+}
+.gnt-toolbar__select .erp-select {
+  min-width: 140px;
+}
+.gnt-viewbar__note {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--erp-color-text-subtle);
+  font-size: var(--erp-text-xs);
+}
+.gnt-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin: 0 0 0 auto;
+  padding: 0;
+  list-style: none;
+  color: var(--erp-color-text-muted);
+  font-size: var(--erp-text-xs);
+}
+.gnt-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.gnt-legend__bar {
+  width: 18px;
+  height: 10px;
+  border-radius: 3px;
+}
+.gnt-legend__bar--todo {
+  box-shadow: inset 0 0 0 1.5px var(--gnt-accent);
+  background: color-mix(in srgb, var(--gnt-accent) 22%, var(--erp-color-surface));
+}
+.gnt-legend__bar--in_progress {
+  background: var(--gnt-accent);
+}
+.gnt-legend__bar--done {
+  background: var(--gnt-done);
+}
+.gnt-legend__today {
+  width: 2px;
+  height: 14px;
+  background: var(--gnt-accent);
+}
+.gnt-legend__alert {
+  color: var(--erp-status-danger-fg);
+}
+.gnt-conflicts {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+/* ---------- 타임라인과 상세 패널 배치 ---------- */
+.gnt-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--erp-space-4);
+  align-items: start;
+}
+.gnt-layout--panel {
+  grid-template-columns: minmax(0, 1fr) 380px;
+}
+.gnt-layout__panel {
+  position: sticky;
+  top: var(--erp-space-4);
+  max-height: calc(100vh - 2 * var(--erp-space-4));
+  display: flex;
+  border: 1px solid var(--erp-color-border);
+  border-radius: var(--erp-radius-lg);
+  background: var(--erp-color-surface);
+  overflow: hidden;
+}
+
+/* ---------- 간트 차트 ---------- */
+.gnt {
+  --gnt-list: 400px;
+  --gnt-head: 56px;
+  min-width: 0;
+  border: 1px solid var(--erp-color-border);
+  border-radius: var(--erp-radius-lg);
+  background: var(--erp-color-surface);
+  overflow: hidden;
+}
+.gnt--collapsed {
+  --gnt-list: 230px;
+}
+.gnt__scroll {
+  max-height: max(420px, calc(100vh - 260px));
+  overflow: auto;
+  overscroll-behavior-x: contain;
+}
+.gnt__canvas {
+  position: relative;
+  width: calc(var(--gnt-list) + var(--gnt-width));
+}
+
+/* 머리: 위로 스크롤해도 붙어 있다 */
+.gnt__head {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  height: var(--gnt-head);
+  border-bottom: 1px solid var(--erp-color-border);
+  background: var(--erp-color-surface);
+}
+.gnt__corner {
+  position: sticky;
+  left: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px 86px;
+  align-items: end;
+  gap: var(--erp-space-2);
+  flex: none;
+  width: var(--gnt-list);
+  padding: 0 var(--erp-space-3) 8px var(--erp-space-4);
+  border-right: 1px solid var(--erp-color-border);
+  background: var(--erp-color-surface);
+  color: var(--erp-color-text-subtle);
+  font-size: var(--erp-text-xs);
+  font-weight: var(--erp-weight-medium);
+}
+.gnt__scale {
+  position: relative;
+  flex: none;
+  width: var(--gnt-width);
+}
+.gnt__scale-row {
+  position: relative;
+  height: 28px;
+}
+.gnt__scale-row > span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  border-left: 1px solid var(--erp-color-border);
+  color: var(--erp-color-text-muted);
+  font-size: var(--erp-text-xs);
+  white-space: nowrap;
+}
+.gnt__scale-row:first-child > span {
+  font-weight: var(--erp-weight-bold);
+  color: var(--erp-color-text);
+}
+/* 월·연 이름은 칸이 화면 왼쪽으로 지나가도 목록 바로 옆에 남는다 */
+.gnt__scale-sticky {
+  position: sticky;
+  left: var(--gnt-list);
+  padding: 0 8px;
+}
+.gnt__scale-row--bottom > span {
+  justify-content: center;
+  color: var(--erp-color-text-subtle);
+  font-size: 11px;
+}
+.gnt--day .gnt__scale-row--bottom > span {
+  border-left-color: transparent;
+}
+.gnt__scale-row--bottom .gnt__weekend {
+  color: var(--erp-color-text-subtle);
+  opacity: 0.7;
+}
+/* 오늘이 든 칸(일·주·월)의 라벨을 강조한다. 본문의 세로선이 정확한 날짜다. */
+.gnt__scale-row--bottom .gnt__scale-today .gnt__scale-label {
+  min-width: 24px;
+  padding: 1px 6px;
+  border-radius: var(--erp-radius-pill);
+  background: var(--gnt-accent);
+  color: var(--erp-color-text-inverse);
+  font-weight: var(--erp-weight-bold);
+  line-height: 18px;
+  text-align: center;
+}
+
+/* 본문 */
+.gnt__body {
+  position: relative;
+}
+.gnt__bg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--gnt-list);
+  width: var(--gnt-width);
+}
+.gnt__line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--erp-color-border);
+  opacity: 0.6;
+}
+.gnt--day .gnt__line:not(:first-child) {
+  border-left-color: color-mix(in srgb, var(--erp-color-border) 60%, transparent);
+}
+.gnt__line.gnt__weekend {
+  background: var(--erp-color-surface-muted);
+  opacity: 1;
+}
+.gnt--day .gnt__line.gnt__weekend {
+  background: var(--erp-color-surface-sunken);
+  opacity: 0.55;
+}
+.gnt__today {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--gnt-accent);
+}
+.gnt__row {
+  position: relative;
+  display: flex;
+  height: var(--gnt-row);
+}
+.gnt__row:hover .gnt__cell,
+.gnt__row:hover .gnt__lane {
+  background-color: var(--erp-color-row-hover);
+}
+.gnt__row--selected .gnt__cell,
+.gnt__row--selected .gnt__lane,
+.gnt__row--selected:hover .gnt__cell,
+.gnt__row--selected:hover .gnt__lane {
+  background-color: var(--erp-color-row-selected);
+}
+/* 목록 칸: 가로로 스크롤해도 왼쪽에 붙어 있다 */
+.gnt__cell {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px 86px;
+  align-items: center;
+  gap: var(--erp-space-2);
+  flex: none;
+  width: var(--gnt-list);
+  padding: 0 var(--erp-space-3) 0 var(--erp-space-2);
+  border-right: 1px solid var(--erp-color-border);
+  border-bottom: 1px solid var(--erp-color-border);
+  background: var(--erp-color-surface);
+}
+/*
+ * 쌓는 순서: 오늘 선(1) < 화살표(2) < 막대·라벨(3) < 고정 목록 칸(4) < 머리(5).
+ * 줄(lane)에는 z-index를 주지 않아 막대와 화살표가 같은 층에서 순서를 다툰다.
+ */
+.gnt__lane {
+  position: relative;
+  flex: none;
+  width: var(--gnt-width);
+  border-bottom: 1px solid color-mix(in srgb, var(--erp-color-border) 55%, transparent);
+}
+.gnt--collapsed .gnt__corner,
+.gnt--collapsed .gnt__cell {
+  grid-template-columns: minmax(0, 1fr);
+}
+.gnt--collapsed .gnt__col-assignee,
+.gnt--collapsed .gnt__col-status {
+  display: none;
+}
+
+/* 묶음 행 */
+.gnt__row--group .gnt__cell {
+  display: flex;
+  gap: 2px;
+  background: var(--erp-color-surface-muted);
+}
+.gnt__row--group .gnt__lane {
+  background: color-mix(in srgb, var(--erp-color-surface-muted) 55%, transparent);
+}
+.gnt-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 var(--erp-space-2);
+  border: 0;
+  border-radius: var(--erp-radius-md);
+  background: none;
+  color: var(--erp-color-text);
+  font: inherit;
+  font-weight: var(--erp-weight-bold);
+  text-align: left;
+  cursor: pointer;
+}
+.gnt-group:hover,
+.gnt-group__add:hover {
+  background: var(--erp-color-surface-sunken);
+}
+.gnt-group__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gnt-group__count {
+  margin-left: 2px;
+  color: var(--erp-color-text-subtle);
+  font-size: var(--erp-text-xs);
+  font-weight: var(--erp-weight-medium);
+}
+.gnt-group__add {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--erp-radius-md);
+  background: none;
+  color: var(--erp-color-text-muted);
+  cursor: pointer;
+}
+/* 묶음 전체 기간과 완료 비율 */
+.gnt-summary {
+  position: absolute;
+  top: 50%;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--erp-color-surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--erp-color-border-strong);
+  transform: translateY(-50%);
+  overflow: hidden;
+}
+.gnt-summary span {
+  display: block;
+  height: 100%;
+  background: var(--erp-color-text-subtle);
+}
+
+/* 작업 행의 목록 칸 */
+.gnt-task {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 var(--erp-space-2) 0 26px;
+  border: 0;
+  border-radius: var(--erp-radius-md);
+  background: none;
+  color: var(--erp-color-text);
+  font: inherit;
+  font-size: var(--erp-text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.gnt-task:hover .gnt-task__title {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.gnt-task__milestone {
+  flex: none;
+  margin-left: -18px;
+  color: var(--erp-color-text-muted);
+}
+.gnt-task__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gnt-task__id {
+  flex: none;
+  color: var(--erp-color-text-subtle);
+  font-size: 11px;
+}
+.gnt-task__assignee {
+  overflow: hidden;
+  color: var(--erp-color-text-muted);
+  font-size: var(--erp-text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 막대 */
+.gnt-bar {
+  position: absolute;
+  z-index: 3;
+  top: 8px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: var(--gnt-accent);
+  color: var(--erp-color-text-inverse);
+  font: inherit;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.gnt-bar--todo {
+  box-shadow: inset 0 0 0 1.5px var(--gnt-accent);
+  background: color-mix(in srgb, var(--gnt-accent) 22%, var(--erp-color-surface));
+  color: var(--erp-color-text);
+}
+.gnt-bar--done {
+  background: var(--gnt-done);
+  color: var(--erp-color-surface);
+}
+.gnt-bar--overdue {
+  box-shadow: inset -4px 0 0 var(--erp-status-danger-fg);
+}
+.gnt-bar--todo.gnt-bar--overdue {
+  box-shadow:
+    inset 0 0 0 1.5px var(--gnt-accent),
+    inset -4px 0 0 var(--erp-status-danger-fg);
+}
+.gnt-bar:focus-visible,
+.gnt-bar--selected {
+  outline: 2px solid var(--erp-color-text);
+  outline-offset: 2px;
+}
+.gnt-bar:focus-visible {
+  outline-color: var(--erp-color-focus);
+}
+.gnt-bar--dragging {
+  box-shadow: 0 6px 16px rgb(16 24 40 / 0.25);
+  cursor: grabbing;
+}
+.gnt--dragging,
+.gnt--dragging * {
+  cursor: grabbing;
+}
+.gnt-bar--saving {
+  opacity: 0.7;
+}
+.gnt-bar--milestone {
+  top: 12px;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  transform: translateX(-50%) rotate(45deg);
+}
+/* 양 끝 손잡이: 끌어서 시작일·종료일을 바꾼다 */
+.gnt-bar__handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  cursor: ew-resize;
+}
+.gnt-bar__handle--start {
+  left: -2px;
+}
+.gnt-bar__handle--end {
+  right: -2px;
+}
+.gnt-bar__handle::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 4px;
+  width: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: 0;
+}
+.gnt-bar:hover .gnt-bar__handle::after,
+.gnt-bar:focus-visible .gnt-bar__handle::after,
+.gnt-bar--dragging .gnt-bar__handle::after {
+  opacity: 0.6;
+}
+/* 마우스를 올리거나 끄는 동안 막대 위에 날짜를 보여준다 */
+.gnt-bar__dates {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  display: none;
+  padding: 2px 8px;
+  border-radius: var(--erp-radius-md);
+  background: var(--erp-color-text);
+  color: var(--erp-color-surface);
+  font-size: 11px;
+  font-weight: var(--erp-weight-medium);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.gnt-bar--milestone .gnt-bar__dates {
+  left: 50%;
+  transform: rotate(-45deg) translate(-30%, -20px);
+}
+.gnt-bar:hover .gnt-bar__dates,
+.gnt-bar:focus-visible .gnt-bar__dates,
+.gnt-bar--dragging .gnt-bar__dates {
+  display: block;
+}
+.gnt-bar__alert {
+  position: absolute;
+  z-index: 3;
+  top: 12px;
+  color: var(--erp-status-danger-fg);
+  line-height: 0;
+}
+.gnt-bar__label {
+  position: absolute;
+  z-index: 3;
+  top: 10px;
+  height: 20px;
+  display: none;
+  align-items: center;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--erp-color-surface);
+  color: var(--erp-color-text-muted);
+  font-size: var(--erp-text-xs);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.gnt--collapsed .gnt-bar__label {
+  display: flex;
+}
+
+/* 날짜 미정 */
+.gnt__lane--undated {
+  cursor: copy;
+}
+.gnt-undated {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  color: var(--erp-color-text-subtle);
+  font-size: var(--erp-text-xs);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.gnt-ghost {
+  position: absolute;
+  top: 8px;
+  height: 24px;
+  border: 1.5px dashed var(--gnt-accent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--gnt-accent) 12%, transparent);
+  pointer-events: none;
+}
+.gnt-ghost span {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 8px);
+  color: var(--erp-color-text-muted);
+  font-size: var(--erp-text-xs);
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+
+/* 선행 작업 화살표 */
+.gnt__arrows {
+  position: absolute;
+  top: 0;
+  left: var(--gnt-list);
+  z-index: 2;
+  overflow: visible;
+  pointer-events: none;
+}
+.gnt__arrow {
+  fill: none;
+  stroke: var(--erp-color-text-subtle);
+  stroke-width: 1.5px;
+  stroke-linejoin: round;
+}
+.gnt__arrowhead {
+  fill: var(--erp-color-text-subtle);
+}
+.gnt__arrow--active {
+  stroke: var(--erp-color-text);
+  stroke-width: 2px;
+}
+.gnt__arrowhead--active {
+  fill: var(--erp-color-text);
+}
+.gnt__arrow--conflict {
+  stroke: var(--erp-status-danger-fg);
+  stroke-width: 2px;
+}
+.gnt__arrowhead--conflict {
+  fill: var(--erp-status-danger-fg);
+}
+
+/* ---------- 상세 패널 ---------- */
+.gnt-panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+}
+.gnt-panel__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--erp-space-3);
+  padding: var(--erp-space-4) var(--erp-space-4) var(--erp-space-3) var(--erp-space-5);
+  border-bottom: 1px solid var(--erp-color-border);
+}
+.gnt-panel__eyebrow {
+  margin: 0 0 2px;
+  color: var(--erp-color-text-subtle);
+  font-size: var(--erp-text-xs);
+}
+.gnt-panel__title {
+  margin: 0;
+  font-size: var(--erp-text-lg);
+  font-weight: var(--erp-weight-bold);
+  line-height: 1.35;
+}
+.gnt-panel__title:focus {
+  outline: none;
+}
+.gnt-panel__form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.gnt-panel__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--erp-space-4);
+  flex: 1;
+  min-height: 0;
+  padding: var(--erp-space-4) var(--erp-space-5);
+  overflow-y: auto;
+}
+.gnt-panel__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--erp-space-3);
+}
+.gnt-panel__fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--erp-space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.gnt-panel__fieldset legend {
+  margin-bottom: var(--erp-space-2);
+  padding: 0;
+  font-size: var(--erp-text-sm);
+  font-weight: var(--erp-weight-bold);
+}
+.gnt-panel__checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--erp-space-2) var(--erp-space-4);
+}
+.gnt-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--erp-text-sm);
+  cursor: pointer;
+}
+.gnt-check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--gnt-accent);
+}
+.gnt-panel__hint {
+  margin: 0;
+  color: var(--erp-color-text-subtle);
+  font-size: var(--erp-text-xs);
+}
+.gnt-panel__warn {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  color: var(--erp-status-warning-fg);
+  font-size: var(--erp-text-xs);
+}
+.gnt-panel__warn .erp-icon {
+  flex: none;
+  margin-top: 1px;
+}
+.gnt-deps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--erp-space-3);
+  max-height: 240px;
+  padding: var(--erp-space-3);
+  border: 1px solid var(--erp-color-border);
+  border-radius: var(--erp-radius-md);
+  overflow-y: auto;
+}
+.gnt-deps__group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.gnt-deps__title {
+  margin: 0;
+  color: var(--erp-color-text-subtle);
+  font-size: 11px;
+  font-weight: var(--erp-weight-bold);
+}
+.gnt-deps__item {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+}
+.gnt-deps__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gnt-deps__meta {
+  color: var(--erp-color-text-subtle);
+  font-size: 11px;
+}
+.gnt-panel__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--erp-space-2);
+  padding: var(--erp-space-3) var(--erp-space-5);
+  border-top: 1px solid var(--erp-color-border);
+  background: var(--erp-color-surface);
+}
+.gnt-panel__delete {
+  margin-right: auto;
+  color: var(--erp-status-danger-fg);
+}
+
+/* 좁은 화면의 시트 */
+.gnt-sheet {
+  inset: 0 0 0 auto;
+  width: min(440px, 100%);
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--erp-color-surface);
+  color: var(--erp-color-text);
+  box-shadow: var(--erp-shadow-dialog);
+}
+.gnt-sheet[open] {
+  display: flex;
+}
+.gnt-sheet::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+@media (max-width: 720px) {
+  .gnt,
+  .gnt--collapsed {
+    --gnt-list: 150px;
+  }
+  .gnt__corner,
+  .gnt__cell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* 좁은 목록 칸에서는 묶음 이름이 보이도록 묶음별 추가 버튼을 숨긴다 (위의 '작업 추가'로 추가) */
+  .gnt__col-assignee,
+  .gnt__col-status,
+  .gnt-task__id,
+  .gnt-group__add {
+    display: none;
+  }
+  .gnt-bar__label {
+    display: flex;
+  }
+  .gnt-legend {
+    margin-left: 0;
+  }
+  .gnt-sheet {
+    inset: auto 0 0;
+    width: 100%;
+    height: auto;
+    max-height: 90vh;
+    border-radius: 20px 20px 0 0;
+  }
+  .gnt-panel__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

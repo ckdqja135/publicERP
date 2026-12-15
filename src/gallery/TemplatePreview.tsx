@@ -1,8 +1,14 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { mockMonthlyTargets } from '../templates/charts/mockSales'
+import { ReportPage } from '../templates/charts/ReportPage'
 import { InventoryPage } from '../templates/inventory/InventoryPage'
+import { KanbanPage } from '../templates/kanban/KanbanPage'
+import { mockBoardLabels } from '../templates/kanban/mockBoard'
 import { getStockLevel } from '../templates/inventory/stock'
 import { OrderListPage } from '../templates/orders/OrderListPage'
 import { PurchaseDetailPage } from '../templates/purchases/PurchaseDetailPage'
+import { SchedulePage } from '../templates/schedule/SchedulePage'
+import { getDemoSales } from './demoSales'
 import type { DemoData } from './demoStore'
 import type { TemplateId } from './router'
 
@@ -52,9 +58,27 @@ export function TemplatePreview({ id, data, height = 220 }: { id: TemplateId; da
         onRegisterMovement={noop}
       />
     )
-  } else {
+  } else if (id === 'purchases') {
     const request = data.purchases.find((p) => p.status === 'submitted') ?? data.purchases[0]
     page = <PurchaseDetailPage request={request} onBack={noop} onEdit={noop} onAction={noop} />
+  } else if (id === 'charts') {
+    page = <ReportPage records={getDemoSales()} monthlyTargets={mockMonthlyTargets} />
+  } else if (id === 'schedule') {
+    page = (
+      <SchedulePage tasks={data.tasks} selectedTaskId={null} onSelectTask={noop} onCreateTask={noop} onUpdateTask={noop} />
+    )
+  } else {
+    page = (
+      <KanbanPage
+        cards={data.cards}
+        labels={mockBoardLabels}
+        selectedCardId={null}
+        onSelectCard={noop}
+        onCreateCard={noop}
+        onUpdateCard={noop}
+        onMoveCard={noop}
+      />
+    )
   }
 
   return (
